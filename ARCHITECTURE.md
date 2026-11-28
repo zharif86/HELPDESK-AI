@@ -78,7 +78,9 @@ Services call `writeAudit` after a successful change. Metadata is passed through
 
 ## Knowledge Base (Phase 3A–3B)
 
-Services under `src/server/services/knowledge-*-service.ts` enforce the approved RBAC matrix and article workflow (`DRAFT` → `IN_REVIEW` → `APPROVED` → `PUBLISHED` → `ARCHIVED`). UI routes live under `/knowledge/*` with Server Actions in `src/server/actions/knowledge-*-actions.ts`. Published-only search and `listArticlesForRetrievalIndex` remain the retrieval boundaries for future RAG. Attachments use private storage under `.data/attachments/knowledge/` and `/api/knowledge/attachments/[id]`.
+Services under `src/server/services/knowledge-*-service.ts` enforce the approved RBAC matrix and article workflow (`DRAFT` → `IN_REVIEW` → `APPROVED` → `PUBLISHED` → `ARCHIVED`). UI routes live under `/knowledge/*` with Server Actions in `src/server/actions/knowledge-*-actions.ts`. Published-only search and `listArticlesForRetrievalIndex` remain the retrieval boundaries for RAG. Attachments use private storage under `.data/attachments/knowledge/` and `/api/knowledge/attachments/[id]`.
+
+Phase 3C adds provider-independent AI adapters under `src/server/ai/` and services for configuration, indexing, retrieval, and grounded answers (no chat UI yet). Embeddings are stored as JSON float arrays in PostgreSQL (`document_embeddings`) because pgvector is not available in the current local PostgreSQL 19 image; similarity is computed in application code.
 
 SYSTEM_ADMIN and IT_MANAGER manage content. TECHNICIAN, EMPLOYEE, and DEPARTMENT_HEAD may only read published articles and submit feedback. `ai.use` / `ai.configure` / `ai.analytics` are in the permission catalogue; no AI runtime yet.
 

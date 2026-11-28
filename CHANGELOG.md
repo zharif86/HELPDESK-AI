@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0-phase3c — Phase 3C (AI provider + RAG foundation)
+
+- Provider-independent chat and embedding interfaces (OpenAI, Gemini, local OpenAI-compatible, mock, disabled).
+- Server-side AI configuration (`ai.configure`), usage analytics (`ai.analytics`), runtime status (`ai.use`).
+- Published-only RAG indexing with JSON vector storage (no pgvector), chunking, cosine retrieval, source attribution.
+- Reindex on publish; remove index on archive/restore. Attachments excluded from RAG v1; PII minimised.
+- Application rate limiting via `ai_usage_logs`. External provider HTTP blocked unless `AI_ALLOW_EXTERNAL_PROVIDERS=true`.
+- AI disabled by default; no chat UI (Phase 3D). No real outbound provider calls in this phase.
+
 ## 0.3.0-phase3b.1 — Phase 3B.1 (KB security hardening)
 
 - Privileged retrieval-index caller (`knowledge.read` or system job secret).

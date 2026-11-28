@@ -34,6 +34,15 @@ Knowledge attachments may be uploaded or deleted only while the article is `DRAF
 
 Callers without `knowledge.read` receive author/reviewer **name** only; email is redacted on article detail payloads.
 
+## AI foundation (Phase 3C)
+
+- AI is **disabled by default** (`ai_configurations.enabled = false`).
+- Secrets (`OPENAI_API_KEY`, `GEMINI_API_KEY`, `LOCAL_AI_API_KEY`, `KNOWLEDGE_INDEX_JOB_SECRET`) live only in environment variables.
+- Outbound provider HTTP remains blocked unless `AI_ALLOW_EXTERNAL_PROVIDERS=true` (owner approval).
+- RAG indexes **published** article text only; attachments are excluded in v1; emails/phones are stripped before index/prompt assembly.
+- No silent cross-provider fallback. Usage logs store metadata and article numbers, not secrets or full prompts.
+- Per-user hourly rate limits are enforced in application code via `ai_usage_logs`.
+
 ## Production seed
 
 Development demonstration passwords remain blocked when `NODE_ENV=production`. Do not enable `SEED_DEMO_DATA` in production.

@@ -1,7 +1,8 @@
 // Phase 1: accounts, organisation, sessions, audit, settings.
 // Phase 2: helpdesk tickets, categories, assignments, comments, activities, attachments.
 // Phase 3A: knowledge base categories, articles, tags, versions, feedback, attachments.
-// AI conversations / embeddings and assets / SLA are not in this schema yet.
+// Phase 3C: AI configuration, document chunks/embeddings (JSON vectors), usage logs.
+// Conversations / chat UI and assets / SLA remain for later phases.
 
 generator client {
   provider = "prisma-client"
@@ -129,6 +130,8 @@ model User {
   knowledgeArticleReviews    KnowledgeArticleReview[]  @relation("KnowledgeArticleReviewActor")
   knowledgeArticleFeedback   KnowledgeArticleFeedback[]
   knowledgeArticleAttachments KnowledgeArticleAttachment[] @relation("KnowledgeArticleAttachmentUploader")
+  aiConfigurationsUpdated    AiConfiguration[] @relation("AiConfigurationUpdatedBy")
+  aiUsageLogs                AiUsageLog[]      @relation("AiUsageActor")
 
   @@index([departmentId])
   @@index([locationId])
@@ -674,4 +677,93 @@ model KnowledgeArticleAttachment {
   @@index([articleId])
   @@index([uploadedById])
   @@map("knowledge_article_attachments")
+}
+
+/// Singleton-style AI runtime configuration (non-secret). Secrets stay in env.
+model AiConfiguration {
+  id                         String   @id @default("default")
+  enabled                    Boolean  @default(false)
+  chatProviderKey            String   @default("disabled") @map("chat_provider_key")
+  chatModel                  String   @default("") @map("chat_model")
+  embeddingProviderKey       String   @default("disabled") @map("embedding_provider_key")
+  embeddingModel             String   @default("") @map("embedding_model")
+  embeddingDimensions        Int      @default(32) @map("embedding_dimensions")
+  embeddingVersion           String   @default("v1") @map("embedding_version")
+  maxRequestsPerUserPerHour  Int      @default(60) @map("max_requests_per_user_per_hour")
+  requestTimeoutMs           Int      @default(30000) @map("request_timeout_ms")
+  minRetrievalScore          Float    @default(0.25) @map("min_retrieval_score")
+  updatedAt                  DateTime @updatedAt @map("updated_at")
+  updatedById                String?  @map("updated_by_id")
+
+  updatedBy User? @relation("AiConfigurationUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("ai_configurations")
+}
+
+model DocumentChunk {
+  id            String   @id @default(cuid())
+  articleId     String   @map("article_id")
+  articleNumber String   @map("article_number")
+  articleTitle  String   @map("article_title")
+  locale        String
+  chunkIndex    Int      @map("chunk_index")
+  section       String
+  content       String
+  contentHash   String   @map("content_hash")
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  embeddings DocumentEmbedding[]
+
+  @@unique([articleId, chunkIndex])
+  @@index([articleId])
+  @@index([articleNumber])
+  @@index([isActive])
+  @@map("document_chunks")
+}
+
+/// Vectors stored as JSON float arrays — pgvector is not available in the local PG image.
+model DocumentEmbedding {
+  id               String   @id @default(cuid())
+  chunkId          String   @map("chunk_id")
+  provider         String
+  model            String
+  dimensions       Int
+  embeddingVersion String   @map("embedding_version")
+  vector           Json
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  chunk DocumentChunk @relation(fields: [chunkId], references: [id], onDelete: Cascade)
+
+  @@unique([chunkId, provider, model, embeddingVersion])
+  @@index([provider, model, embeddingVersion])
+  @@index([dimensions])
+  @@map("document_embeddings")
+}
+
+model AiUsageLog {
+  id           String   @id @default(cuid())
+  requestId    String   @map("request_id")
+  actorId      String?  @map("actor_id")
+  feature      String
+  provider     String
+  model        String
+  outcome      String
+  errorCode    String?  @map("error_code")
+  latencyMs    Int?     @map("latency_ms")
+  inputTokens  Int?     @map("input_tokens")
+  outputTokens Int?     @map("output_tokens")
+  sourceRefs   Json?    @map("source_refs")
+  metadata     Json?
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  actor User? @relation("AiUsageActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId, createdAt])
+  @@index([feature, createdAt])
+  @@index([provider, createdAt])
+  @@index([outcome])
+  @@index([requestId])
+  @@map("ai_usage_logs")
 }

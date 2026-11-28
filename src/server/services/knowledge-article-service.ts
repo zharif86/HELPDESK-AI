@@ -520,20 +520,29 @@ export async function publishKnowledgeArticle(actor: Actor, id: string, noteInpu
     summary: `Published attachment set recorded for ${published.number}.`,
     metadata: { number: published.number, attachments: attachmentTrace },
   });
+  // Phase 3C: index published text for RAG (attachments excluded).
+  const { reindexPublishedArticle } = await import("@/server/services/ai-indexing-service");
+  await reindexPublishedArticle(published.id, actor.id).catch(() => undefined);
   return published;
 }
 
 export async function archiveKnowledgeArticle(actor: Actor, id: string, noteInput?: unknown) {
-  return transitionArticle(actor, id, "ARCHIVED", "knowledge.archive", "archived", noteInput, {
+  const archived = await transitionArticle(actor, id, "ARCHIVED", "knowledge.archive", "archived", noteInput, {
     archivedAt: new Date(),
   });
+  const { removeArticleFromIndex } = await import("@/server/services/ai-indexing-service");
+  await removeArticleFromIndex(archived.id, actor.id).catch(() => undefined);
+  return archived;
 }
 
 export async function restoreKnowledgeArticle(actor: Actor, id: string, noteInput?: unknown) {
-  return transitionArticle(actor, id, "DRAFT", "knowledge.archive", "restored", noteInput, {
+  const restored = await transitionArticle(actor, id, "DRAFT", "knowledge.archive", "restored", noteInput, {
     archivedAt: null,
     publishedAt: null,
   });
+  const { removeArticleFromIndex } = await import("@/server/services/ai-indexing-service");
+  await removeArticleFromIndex(restored.id, actor.id).catch(() => undefined);
+  return restored;
 }
 
 export async function getKnowledgeDashboardStats(actor: Actor) {

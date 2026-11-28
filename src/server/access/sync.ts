@@ -82,6 +82,12 @@ export async function seedDefaultSettings() {
       create: { key, value, description },
     });
   }
+  // AI stays disabled until an administrator with ai.configure enables it.
+  await prisma.aiConfiguration.upsert({
+    where: { id: "default" },
+    create: { id: "default", enabled: false },
+    update: {},
+  });
 }
 
 export async function seedAdministrator() {

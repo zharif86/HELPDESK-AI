@@ -1,8 +1,8 @@
 # Phase 3C – AI Data Protection Design Note
 
 **Project:** AI IT Helpdesk  
-**Status:** Design only (Phase 3B.1)  
-**Constraint:** Do not send organisational content to external AI providers until Phase 3C is explicitly approved and this design is implemented.
+**Status:** Implemented in Phase 3C foundation (providers disabled by default; no outbound calls without owner kill-switch).  
+**Constraint:** Do not send organisational content to external AI providers until `AI_ALLOW_EXTERNAL_PROVIDERS=true` is explicitly approved.
 
 ---
 
@@ -102,13 +102,13 @@ Never log:
 
 ---
 
-## 9. Implementation checklist (Phase 3C — not started)
+## 9. Implementation checklist (Phase 3C — delivered foundation)
 
-1. Wire chat/RAG to published-only retrieval with `RetrievalIndexCaller`.
-2. Build prompt assembler that strips PII and excludes attachments by default.
-3. Add AI usage tables/migrations (additive only) for audit without secret columns.
-4. Implement provider client with explicit routing and hard fail on error.
-5. Add integration tests proving draft content and author email never leave the tenancy boundary in serialised prompts (assert on outbound mock).
+1. Wire chat/RAG to published-only retrieval with `RetrievalIndexCaller`. ✅
+2. Build prompt assembler that strips PII and excludes attachments by default. ✅
+3. Add AI usage tables/migrations (additive only) for audit without secret columns. ✅
+4. Implement provider client with explicit routing and hard fail on error. ✅ (mock + blocked external adapters)
+5. Add integration tests proving draft content and author email never leave the tenancy boundary in serialised prompts (assert on outbound mock). ✅
 
 ---
 

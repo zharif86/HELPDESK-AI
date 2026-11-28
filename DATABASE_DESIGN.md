@@ -6,6 +6,7 @@ PostgreSQL database `helpdesk` in local development. Prisma schema: `prisma/sche
 - `20261125090000_phase1_integrity` — assigning-user foreign key, its index, and Department Head read grants
 - `20261126040000_phase2_helpdesk_core` — tickets, categories, priority rules, sequences, assignments, comments, activities, attachments; optional `users.specialisation`
 - `20261128070000_phase3a_knowledge_base` — knowledge categories, tags, articles, versions, reviews, feedback, attachments, article number sequences
+- `20261128120000_phase3c_ai_rag_foundation` — AI configuration, document chunks, JSON embeddings, AI usage logs
 
 Primary keys are CUID strings except composite keys on `role_permissions`, `user_roles`, and `knowledge_article_tags`; the string key on `system_settings`; and integer year on `ticket_number_sequences` / `knowledge_article_number_sequences`.
 
@@ -81,9 +82,31 @@ One feedback row per user per article (`@@unique([articleId, userId])`). Publish
 
 Metadata for private files (`storage_key` unique). Upload UI deferred to Phase 3B.
 
+## Phase 3C tables
+
+### Vector storage decision
+
+Local PostgreSQL 19 (embedded) exposes only `plpgsql`. **pgvector is not installed and not listed in `pg_available_extensions`.** Phase 3C therefore stores embedding vectors as **JSON float arrays** in `document_embeddings.vector` and computes cosine similarity in application code. Trade-off: simpler ops and no extension dependency; similarity search is O(n) over active embeddings (acceptable for early corpus sizes; revisit with pgvector or an external vector store if scale requires it).
+
+### ai_configurations
+
+Singleton row `id = default`. Non-secret runtime settings: enable flag, chat/embedding provider keys and models, dimensions, embedding version, per-user hourly limit, timeout, min retrieval score. Secrets remain in environment variables.
+
+### document_chunks
+
+Prepared published-article text segments (`article_id`, `article_number`, `article_title`, `section`, `content`, `content_hash`, `is_active`). Unique `(article_id, chunk_index)`.
+
+### document_embeddings
+
+One vector row per chunk for a given `(provider, model, embedding_version)`. `dimensions` stored for compatibility checks. Cascade delete with chunk.
+
+### ai_usage_logs
+
+Request metadata: actor, feature, provider, model, outcome, latency, optional token counts, `source_refs` (article numbers). No secret columns; metadata redacted on write.
+
 ## Integrity choices
 
 - Phase 1 and Phase 2 migrations are never rewritten.
 - Audit, ticket activity, and knowledge review immutability are application-level.
-- AI conversation / embedding tables are not present until Phase 3C.
+- Conversation / message tables remain for Phase 3D (chat UI).
 - Asset and SLA tables remain out of scope.

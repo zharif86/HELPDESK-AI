@@ -1,6 +1,6 @@
 # AI architecture (approved design)
 
-Status: **approved architecture for Phase 3**. Phase 3A delivered the Knowledge Base data/services foundation and published-only retrieval boundaries. **No runtime AI provider code yet** (Phase 3C+). This document remains binding for 3C–3E.
+Status: **approved architecture for Phase 3**. Phase 3C delivered the provider abstraction, configuration, usage logging, and published-only RAG foundation (JSON vectors; external calls blocked by default). Chat UI remains Phase 3D. This document remains binding for 3D–3E.
 
 Related: `PHASE3_IMPLEMENTATION_PLAN.md`, `AI_SECURITY.md`, `DEVELOPMENT_ROADMAP.md`.
 
