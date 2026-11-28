@@ -1,6 +1,6 @@
 # Architecture
 
-This document describes the application as it exists at the end of Phase 2.
+This document describes the application as it exists after Phase 3B (Knowledge Base UI). Phase 3C+ AI runtime is not implemented yet.
 
 ## Stack
 
@@ -36,6 +36,7 @@ Pages are dynamic. The root layout sets `dynamic = "force-dynamic"` so a product
 | `src/components` | Shell, navigation, administration and ticket forms |
 | `src/server/services` | Business rules and database access |
 | `src/server/tickets` | Numbering, workflow map, ticket access helpers, seed data |
+| `src/server/knowledge` | Article numbering, lifecycle map, category seed |
 | `src/server/storage` | Attachment storage abstraction (local private disk) |
 | `src/server/access` | Permission catalogue, guards, and department scope |
 | `src/server/auth` | Cookies, password hashing, current user |
@@ -75,6 +76,12 @@ Files are stored under `.data/attachments` outside the public web tree. Storage 
 
 Services call `writeAudit` after a successful change. Metadata is passed through `redact` so passwords, hashes, tokens, and secrets are not stored. There is no update or delete function for audit rows.
 
-## What is not in this phase
+## Knowledge Base (Phase 3A–3B)
 
-AI assistant behaviour, knowledge base, assets registry, SLA engine, and reports remain unavailable. Nullable AI fields exist on tickets for later integration only.
+Services under `src/server/services/knowledge-*-service.ts` enforce the approved RBAC matrix and article workflow (`DRAFT` → `IN_REVIEW` → `APPROVED` → `PUBLISHED` → `ARCHIVED`). UI routes live under `/knowledge/*` with Server Actions in `src/server/actions/knowledge-*-actions.ts`. Published-only search and `listArticlesForRetrievalIndex` remain the retrieval boundaries for future RAG. Attachments use private storage under `.data/attachments/knowledge/` and `/api/knowledge/attachments/[id]`.
+
+SYSTEM_ADMIN and IT_MANAGER manage content. TECHNICIAN, EMPLOYEE, and DEPARTMENT_HEAD may only read published articles and submit feedback. `ai.use` / `ai.configure` / `ai.analytics` are in the permission catalogue; no AI runtime yet.
+
+## What is not implemented yet
+
+AI providers and RAG (3C), Assistant chat UI (3D), AI-to-ticket (3E), assets registry, SLA engine, and reports. Nullable AI fields remain on tickets for later integration only.

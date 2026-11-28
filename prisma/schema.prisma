@@ -1,6 +1,7 @@
 // Phase 1: accounts, organisation, sessions, audit, settings.
 // Phase 2: helpdesk tickets, categories, assignments, comments, activities, attachments.
-// Knowledge, assets, and SLA tables are not in this schema yet.
+// Phase 3A: knowledge base categories, articles, tags, versions, feedback, attachments.
+// AI conversations / embeddings and assets / SLA are not in this schema yet.
 
 generator client {
   provider = "prisma-client"
@@ -60,6 +61,20 @@ enum TicketSource {
   AI
 }
 
+enum KnowledgeArticleStatus {
+  DRAFT
+  IN_REVIEW
+  APPROVED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum KnowledgeArticleLocale {
+  EN
+  MS
+  BOTH
+}
+
 model User {
   id                  String     @id @default(cuid())
   email               String     @unique
@@ -105,6 +120,15 @@ model User {
   ticketActivities       TicketActivity[]
   ticketAttachments      TicketAttachment[]
   categoriesUpdated      TicketCategory[]   @relation("CategoryUpdatedBy")
+  knowledgeCategoriesUpdated KnowledgeCategory[] @relation("KnowledgeCategoryUpdatedBy")
+  knowledgeArticlesAuthored  KnowledgeArticle[]  @relation("KnowledgeArticleAuthor")
+  knowledgeArticlesReviewed  KnowledgeArticle[]  @relation("KnowledgeArticleReviewer")
+  knowledgeArticlesCreated   KnowledgeArticle[]  @relation("KnowledgeArticleCreatedBy")
+  knowledgeArticlesUpdated   KnowledgeArticle[]  @relation("KnowledgeArticleUpdatedBy")
+  knowledgeArticleVersions   KnowledgeArticleVersion[] @relation("KnowledgeArticleVersionAuthor")
+  knowledgeArticleReviews    KnowledgeArticleReview[]  @relation("KnowledgeArticleReviewActor")
+  knowledgeArticleFeedback   KnowledgeArticleFeedback[]
+  knowledgeArticleAttachments KnowledgeArticleAttachment[] @relation("KnowledgeArticleAttachmentUploader")
 
   @@index([departmentId])
   @@index([locationId])
@@ -461,4 +485,193 @@ model TicketAttachment {
   @@index([commentId])
   @@index([uploadedById])
   @@map("ticket_attachments")
+}
+
+model KnowledgeArticleNumberSequence {
+  year      Int @id
+  lastValue Int @default(0) @map("last_value")
+
+  @@map("knowledge_article_number_sequences")
+}
+
+model KnowledgeCategory {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String
+  description String?
+  parentId    String?  @map("parent_id")
+  isActive    Boolean  @default(true) @map("is_active")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  updatedById String?  @map("updated_by_id")
+
+  parent    KnowledgeCategory?  @relation("KnowledgeCategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children  KnowledgeCategory[] @relation("KnowledgeCategoryTree")
+  updatedBy User?               @relation("KnowledgeCategoryUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  articles  KnowledgeArticle[]
+
+  @@index([parentId])
+  @@index([isActive])
+  @@index([sortOrder])
+  @@map("knowledge_categories")
+}
+
+model KnowledgeTag {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  name      String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  articles KnowledgeArticleTag[]
+
+  @@index([name])
+  @@map("knowledge_tags")
+}
+
+model KnowledgeArticle {
+  id                   String                  @id @default(cuid())
+  number               String                  @unique
+  title                String
+  problemDescription   String                  @map("problem_description")
+  symptoms             String?
+  possibleCauses       String?                 @map("possible_causes")
+  prerequisites        String?
+  solutionSteps        String                  @map("solution_steps")
+  warnings             String?
+  escalationConditions String?                 @map("escalation_conditions")
+  keywords             String?
+  locale               KnowledgeArticleLocale  @default(BOTH)
+  status               KnowledgeArticleStatus  @default(DRAFT)
+  version              Int                     @default(1)
+  categoryId           String                  @map("category_id")
+  authorId             String                  @map("author_id")
+  reviewerId           String?                 @map("reviewer_id")
+  publishedAt          DateTime?               @map("published_at")
+  archivedAt           DateTime?               @map("archived_at")
+  deletedAt            DateTime?               @map("deleted_at")
+  createdById          String?                 @map("created_by_id")
+  updatedById          String?                 @map("updated_by_id")
+  createdAt            DateTime                @default(now()) @map("created_at")
+  updatedAt            DateTime                @updatedAt @map("updated_at")
+
+  category    KnowledgeCategory             @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  author      User                          @relation("KnowledgeArticleAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  reviewer    User?                         @relation("KnowledgeArticleReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  createdBy   User?                         @relation("KnowledgeArticleCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy   User?                         @relation("KnowledgeArticleUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  tags        KnowledgeArticleTag[]
+  versions    KnowledgeArticleVersion[]
+  reviews     KnowledgeArticleReview[]
+  feedback    KnowledgeArticleFeedback[]
+  attachments KnowledgeArticleAttachment[]
+
+  @@index([status])
+  @@index([categoryId])
+  @@index([authorId])
+  @@index([reviewerId])
+  @@index([locale])
+  @@index([publishedAt])
+  @@index([deletedAt])
+  @@index([createdAt])
+  @@map("knowledge_articles")
+}
+
+model KnowledgeArticleTag {
+  articleId String @map("article_id")
+  tagId     String @map("tag_id")
+
+  article KnowledgeArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  tag     KnowledgeTag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([articleId, tagId])
+  @@index([tagId])
+  @@map("knowledge_article_tags")
+}
+
+model KnowledgeArticleVersion {
+  id                   String                 @id @default(cuid())
+  articleId            String                 @map("article_id")
+  version              Int
+  title                String
+  problemDescription   String                 @map("problem_description")
+  symptoms             String?
+  possibleCauses       String?                @map("possible_causes")
+  prerequisites        String?
+  solutionSteps        String                 @map("solution_steps")
+  warnings             String?
+  escalationConditions String?                @map("escalation_conditions")
+  keywords             String?
+  locale               KnowledgeArticleLocale
+  status               KnowledgeArticleStatus
+  categoryId           String                 @map("category_id")
+  changeSummary        String?                @map("change_summary")
+  createdById          String?                @map("created_by_id")
+  createdAt            DateTime               @default(now()) @map("created_at")
+
+  article   KnowledgeArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  createdBy User?            @relation("KnowledgeArticleVersionAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@unique([articleId, version])
+  @@index([articleId])
+  @@index([createdAt])
+  @@map("knowledge_article_versions")
+}
+
+model KnowledgeArticleReview {
+  id           String                 @id @default(cuid())
+  articleId    String                 @map("article_id")
+  actorId      String?                @map("actor_id")
+  action       String
+  fromStatus   KnowledgeArticleStatus @map("from_status")
+  toStatus     KnowledgeArticleStatus @map("to_status")
+  note         String?
+  createdAt    DateTime               @default(now()) @map("created_at")
+
+  article KnowledgeArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  actor   User?            @relation("KnowledgeArticleReviewActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([articleId])
+  @@index([actorId])
+  @@index([action])
+  @@index([createdAt])
+  @@map("knowledge_article_reviews")
+}
+
+model KnowledgeArticleFeedback {
+  id        String   @id @default(cuid())
+  articleId String   @map("article_id")
+  userId    String   @map("user_id")
+  helpful   Boolean
+  comment   String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  article KnowledgeArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  user    User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([articleId, userId])
+  @@index([articleId])
+  @@index([userId])
+  @@index([helpful])
+  @@map("knowledge_article_feedback")
+}
+
+model KnowledgeArticleAttachment {
+  id           String   @id @default(cuid())
+  articleId    String   @map("article_id")
+  uploadedById String   @map("uploaded_by_id")
+  originalName String   @map("original_name")
+  storageKey   String   @unique @map("storage_key")
+  mimeType     String   @map("mime_type")
+  sizeBytes    Int      @map("size_bytes")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  article    KnowledgeArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  uploadedBy User             @relation("KnowledgeArticleAttachmentUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@index([articleId])
+  @@index([uploadedById])
+  @@map("knowledge_article_attachments")
 }

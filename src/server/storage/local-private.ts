@@ -6,12 +6,26 @@ import type { StorageDriver } from "@/server/storage/types";
 
 const ROOT = path.resolve(process.cwd(), ".data", "attachments");
 
+/** True when absolutePath is ROOT or a path under ROOT (Windows-safe). */
+export function isPathInsideRoot(absolutePath: string, root: string = ROOT) {
+  const normalisedRoot = path.resolve(root);
+  const normalisedPath = path.resolve(absolutePath);
+  const rootWithSep = normalisedRoot.endsWith(path.sep) ? normalisedRoot : normalisedRoot + path.sep;
+  if (process.platform === "win32") {
+    const rootKey = normalisedRoot.toLowerCase();
+    const pathKey = normalisedPath.toLowerCase();
+    const rootSepKey = rootWithSep.toLowerCase();
+    return pathKey === rootKey || pathKey.startsWith(rootSepKey);
+  }
+  return normalisedPath === normalisedRoot || normalisedPath.startsWith(rootWithSep);
+}
+
 function resolveKey(storageKey: string) {
   if (!/^[a-zA-Z0-9/_.-]+$/.test(storageKey) || storageKey.includes("..")) {
     throw new Error("Invalid storage key.");
   }
   const absolutePath = path.resolve(ROOT, storageKey);
-  if (!absolutePath.startsWith(ROOT)) {
+  if (!isPathInsideRoot(absolutePath, ROOT)) {
     throw new Error("Invalid storage key.");
   }
   return absolutePath;

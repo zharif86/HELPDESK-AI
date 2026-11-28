@@ -8,7 +8,8 @@ export type NavIcon =
   | "roles"
   | "audit"
   | "settings"
-  | "categories";
+  | "categories"
+  | "knowledge";
 
 export type NavItem = {
   href: string;
@@ -67,6 +68,41 @@ const GROUPS: NavGroup[] = [
         label: "Ticket categories",
         icon: "categories",
         permission: "ticket_categories.manage",
+      },
+    ],
+  },
+  {
+    label: "Knowledge",
+    items: [
+      {
+        href: "/knowledge",
+        label: "Knowledge Base",
+        icon: "knowledge",
+        anyOf: ["knowledge.read_published", "knowledge.read"],
+      },
+      {
+        href: "/knowledge/articles",
+        label: "Articles",
+        icon: "knowledge",
+        anyOf: ["knowledge.read_published", "knowledge.read"],
+      },
+      {
+        href: "/knowledge/new",
+        label: "New article",
+        icon: "knowledge",
+        permission: "knowledge.create",
+      },
+      {
+        href: "/knowledge/categories",
+        label: "KB categories",
+        icon: "categories",
+        permission: "knowledge.categories.manage",
+      },
+      {
+        href: "/knowledge/tags",
+        label: "KB tags",
+        icon: "categories",
+        permission: "knowledge.categories.manage",
       },
     ],
   },

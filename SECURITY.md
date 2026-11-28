@@ -14,6 +14,26 @@ Status transitions are validated server-side against `TICKET_TRANSITIONS`. Resol
 
 Internal notes and internal attachments are filtered out for callers without `tickets.internal_note`. Uploads validate extension and sniffed content type, reject executables, cap size at 5 MB, use random storage keys, and block path traversal. Files are stored under `.data/attachments`, not in `public/`. Downloads re-check authorisation.
 
+## Knowledge Base (Phase 3A / 3B.1)
+
+Article create/update/workflow mutations require manager/admin knowledge permissions. TECHNICIAN, EMPLOYEE, and DEPARTMENT_HEAD may only read **published** articles and submit feedback. Draft, in-review, approved-unpublished, and archived articles are excluded from published search and from `listArticlesForRetrievalIndex`. Lifecycle transitions are validated against `KNOWLEDGE_TRANSITIONS`. Audit metadata redaction includes API-key related field names for future AI configuration.
+
+### Retrieval index access (Phase 3C readiness)
+
+`listArticlesForRetrievalIndex` is a privileged server boundary, not a public Server Action:
+
+- **User caller:** must hold `knowledge.read` (managers / admins).
+- **System job caller:** must present `KNOWLEDGE_INDEX_JOB_SECRET` from server environment (minimum length enforced).
+- Results remain **published + non-deleted** only; attachment metadata may be included for traceability, but Phase 3C decides whether file text enters AI context.
+
+### Attachment integrity
+
+Knowledge attachments may be uploaded or deleted only while the article is `DRAFT`. Publish writes an audit row recording the attachment set for traceability.
+
+### Author privacy
+
+Callers without `knowledge.read` receive author/reviewer **name** only; email is redacted on article detail payloads.
+
 ## Production seed
 
 Development demonstration passwords remain blocked when `NODE_ENV=production`. Do not enable `SEED_DEMO_DATA` in production.

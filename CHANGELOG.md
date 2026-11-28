@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.3.0-phase3b.1 — Phase 3B.1 (KB security hardening)
+
+- Privileged retrieval-index caller (`knowledge.read` or system job secret).
+- Knowledge attachments mutable only in `DRAFT`; publish audits attachment set.
+- Windows-safe attachment path containment; RFC 5987 download filenames.
+- Author email redacted for published-only readers.
+- Read-only role-permission drift inspection + reconciliation proposal (no auto-revoke).
+- Phase 3C AI data-protection design note only; no outbound AI.
+
+## 0.3.0-phase3b — Phase 3B (Knowledge Base UI)
+
+- Knowledge Base dashboard, article list/search, detail reader, create/edit forms.
+- Category and tag management screens for administrators and IT managers.
+- Workflow actions in the UI: submit, approve, reject, publish, archive, restore.
+- Version history, review history, and published-article feedback.
+- Secure knowledge attachment upload/download via private storage and authorised API route.
+- Navigation group for Knowledge; no AI provider work in this increment.
+
+## 0.3.0-phase3a — Phase 3A (Knowledge Base foundation)
+
+- Knowledge Base schema and migration `20261128070000_phase3a_knowledge_base`.
+- Article lifecycle: Draft → Review → Approved → Published → Archived (with reject/restore).
+- Categories, tags, versions, review history, published feedback, attachment metadata table.
+- Concurrency-safe article numbers `KB-YYYY-######`.
+- RBAC: only SYSTEM_ADMIN and IT_MANAGER manage content; readers get published search + feedback; `ai.*` permissions catalogued for later phases.
+- Published-only retrieval helpers for future RAG (`searchPublishedKnowledge`, `listArticlesForRetrievalIndex`).
+- No Knowledge Base UI and no AI provider integration in this increment.
+
 ## 0.2.0 — Phase 2
 
 - Helpdesk tickets with concurrency-safe numbers `INC-YYYY-######`.

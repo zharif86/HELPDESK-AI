@@ -8,6 +8,15 @@ export const TEST_PASSWORD = "Phase1-Test-2026!";
 export async function resetDatabase() {
   await prisma.$executeRawUnsafe(`
     TRUNCATE TABLE
+      knowledge_article_attachments,
+      knowledge_article_feedback,
+      knowledge_article_reviews,
+      knowledge_article_versions,
+      knowledge_article_tags,
+      knowledge_articles,
+      knowledge_tags,
+      knowledge_categories,
+      knowledge_article_number_sequences,
       ticket_attachments,
       ticket_activities,
       ticket_comments,

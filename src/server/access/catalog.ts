@@ -115,6 +115,58 @@ export const PERMISSIONS = {
     module: "Helpdesk",
     description: "Manage incident categories and subcategories",
   },
+  "knowledge.read_published": {
+    module: "Knowledge",
+    description: "Search and read published knowledge articles",
+  },
+  "knowledge.read": {
+    module: "Knowledge",
+    description: "Read knowledge articles in any workflow status",
+  },
+  "knowledge.create": {
+    module: "Knowledge",
+    description: "Create knowledge article drafts",
+  },
+  "knowledge.update": {
+    module: "Knowledge",
+    description: "Edit knowledge articles and manage versions",
+  },
+  "knowledge.submit_review": {
+    module: "Knowledge",
+    description: "Submit knowledge articles for review",
+  },
+  "knowledge.approve": {
+    module: "Knowledge",
+    description: "Approve or reject knowledge articles",
+  },
+  "knowledge.publish": {
+    module: "Knowledge",
+    description: "Publish approved knowledge articles",
+  },
+  "knowledge.archive": {
+    module: "Knowledge",
+    description: "Archive and restore knowledge articles",
+  },
+  "knowledge.categories.manage": {
+    module: "Knowledge",
+    description: "Manage knowledge categories and tags",
+  },
+  "knowledge.feedback": {
+    module: "Knowledge",
+    description: "Submit helpfulness feedback on published articles",
+  },
+  "ai.use": {
+    module: "AI",
+    description: "Use the AI IT Assistant with your own conversations",
+  },
+  "ai.configure": {
+    module: "AI",
+    description: "Configure AI providers and models",
+  },
+  "ai.analytics": {
+    module: "AI",
+    description: "View authorised AI usage and feedback analytics",
+  },
 } as const;
 
 export type PermissionKey = keyof typeof PERMISSIONS;
@@ -130,6 +182,24 @@ export const LOCKED_SYSTEM_ADMIN_PERMISSIONS = [
   "roles.manage",
   "settings.manage",
   "audit.read",
+] as const satisfies readonly PermissionKey[];
+
+const KNOWLEDGE_MANAGER_PERMISSIONS = [
+  "knowledge.read_published",
+  "knowledge.read",
+  "knowledge.create",
+  "knowledge.update",
+  "knowledge.submit_review",
+  "knowledge.approve",
+  "knowledge.publish",
+  "knowledge.archive",
+  "knowledge.categories.manage",
+  "knowledge.feedback",
+] as const satisfies readonly PermissionKey[];
+
+const KNOWLEDGE_READER_PERMISSIONS = [
+  "knowledge.read_published",
+  "knowledge.feedback",
 ] as const satisfies readonly PermissionKey[];
 
 const HELPDESK_MANAGER_PERMISSIONS = [
@@ -149,6 +219,9 @@ const HELPDESK_MANAGER_PERMISSIONS = [
   "tickets.reopen",
   "tickets.cancel",
   "tickets.export",
+  ...KNOWLEDGE_MANAGER_PERMISSIONS,
+  "ai.use",
+  "ai.analytics",
 ] as const satisfies readonly PermissionKey[];
 
 const HELPDESK_TECHNICIAN_PERMISSIONS = [
@@ -163,42 +236,46 @@ const HELPDESK_TECHNICIAN_PERMISSIONS = [
   "tickets.internal_note",
   "tickets.resolve",
   "tickets.reopen",
+  ...KNOWLEDGE_READER_PERMISSIONS,
+  "ai.use",
 ] as const satisfies readonly PermissionKey[];
 
 export const ROLE_TEMPLATES = {
   SYSTEM_ADMIN: {
     name: "System Administrator",
     description:
-      "Manages accounts, organisation structure, roles, settings, the audit log, and helpdesk administration.",
+      "Manages accounts, organisation structure, roles, settings, the audit log, helpdesk, knowledge base, and AI configuration.",
     permissions: ALL_PERMISSIONS,
   },
   IT_MANAGER: {
     name: "IT Manager",
     description:
-      "Supervises organisation-wide incidents, assigns technicians, and monitors the helpdesk queue.",
+      "Supervises organisation-wide incidents, assigns technicians, administers knowledge content, and views AI analytics.",
     permissions: [...HELPDESK_MANAGER_PERMISSIONS],
   },
   TECHNICIAN: {
     name: "IT Technician",
     description:
-      "Works assigned and unassigned helpdesk tickets. Does not manage accounts or system settings.",
+      "Works assigned and unassigned helpdesk tickets, reads published knowledge, and uses the AI assistant. Does not manage knowledge content.",
     permissions: [...HELPDESK_TECHNICIAN_PERMISSIONS],
   },
   EMPLOYEE: {
     name: "Employee",
-    description: "Creates and follows their own support tickets.",
+    description: "Creates tickets, reads published knowledge, and uses the AI assistant.",
     permissions: [
       "dashboard.view",
       "tickets.create",
       "tickets.read_own",
       "tickets.comment",
       "tickets.reopen",
+      ...KNOWLEDGE_READER_PERMISSIONS,
+      "ai.use",
     ],
   },
   DEPARTMENT_HEAD: {
     name: "Department Head",
     description:
-      "Views their department tree and the incidents raised from those departments.",
+      "Views their department tree and incidents, reads published knowledge, and uses the AI assistant.",
     permissions: [
       "dashboard.view",
       "departments.read",
@@ -208,6 +285,8 @@ export const ROLE_TEMPLATES = {
       "tickets.read_own",
       "tickets.comment",
       "tickets.reopen",
+      ...KNOWLEDGE_READER_PERMISSIONS,
+      "ai.use",
     ],
   },
 } as const;

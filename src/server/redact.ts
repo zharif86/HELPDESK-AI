@@ -8,6 +8,15 @@ const SECRET_KEYS = new Set([
   "tokenhash",
   "secret",
   "authorization",
+  "apikey",
+  "api_key",
+  "openai",
+  "openaiapikey",
+  "gemini",
+  "geminiaiakey",
+  "bearer",
+  "access_token",
+  "refreshtoken",
 ]);
 
 export function redact(value: unknown): unknown {

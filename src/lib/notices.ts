@@ -14,6 +14,20 @@ const NOTICES: Record<string, string> = {
   "ticket-assigned": "Technician assigned.",
   "ticket-status": "Ticket status updated.",
   "ticket-comment": "Comment added.",
+  "knowledge-created": "Knowledge article draft created.",
+  "knowledge-updated": "Knowledge article saved.",
+  "knowledge-submitted": "Article submitted for review.",
+  "knowledge-approved": "Article approved.",
+  "knowledge-rejected": "Article returned to draft.",
+  "knowledge-published": "Article published.",
+  "knowledge-archived": "Article archived.",
+  "knowledge-restored": "Article restored to draft.",
+  "knowledge-feedback": "Thank you for your feedback.",
+  "knowledge-attachment": "Attachment uploaded.",
+  "knowledge-attachment-removed": "Attachment removed.",
+  "knowledge-category-created": "Knowledge category created.",
+  "knowledge-category-updated": "Knowledge category saved.",
+  "knowledge-tag-created": "Knowledge tag created.",
 };
 
 export function noticeMessage(value: string | string[] | undefined) {

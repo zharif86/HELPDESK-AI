@@ -1,6 +1,6 @@
 # AI IT Helpdesk
 
-Phases 1 and 2 are implemented: administration foundation plus helpdesk tickets (create, assign, workflow, comments, attachments, and role-scoped dashboards). Sign-in uses database sessions. Knowledge, assets, SLA, and the AI assistant are not built yet.
+Phases 1–2 and Phase 3A–3B are implemented: administration, helpdesk tickets, and the Knowledge Base (backend + UI). AI providers, RAG, and the Assistant chat are not built yet.
 
 ## Run locally
 
@@ -28,6 +28,11 @@ Tests use a separate database named `helpdesk_test`. They do not truncate the de
 
 - [ARCHITECTURE.md](ARCHITECTURE.md)
 - [DATABASE_DESIGN.md](DATABASE_DESIGN.md)
+- [AI_ARCHITECTURE.md](AI_ARCHITECTURE.md)
+- [AI_SECURITY.md](AI_SECURITY.md)
+- [PHASE3_IMPLEMENTATION_PLAN.md](PHASE3_IMPLEMENTATION_PLAN.md)
+- [PHASE3A_COMPLETION_REPORT.md](PHASE3A_COMPLETION_REPORT.md)
+- [PHASE3B_COMPLETION_REPORT.md](PHASE3B_COMPLETION_REPORT.md)
 - [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md)
 - [SECURITY.md](SECURITY.md)
 - [API_DOCUMENTATION.md](API_DOCUMENTATION.md)

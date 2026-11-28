@@ -5,8 +5,9 @@ PostgreSQL database `helpdesk` in local development. Prisma schema: `prisma/sche
 - `20261125002623_phase1_foundation` — initial tables
 - `20261125090000_phase1_integrity` — assigning-user foreign key, its index, and Department Head read grants
 - `20261126040000_phase2_helpdesk_core` — tickets, categories, priority rules, sequences, assignments, comments, activities, attachments; optional `users.specialisation`
+- `20261128070000_phase3a_knowledge_base` — knowledge categories, tags, articles, versions, reviews, feedback, attachments, article number sequences
 
-Primary keys are CUID strings except composite keys on `role_permissions` and `user_roles`, the string key on `system_settings`, and integer year on `ticket_number_sequences`.
+Primary keys are CUID strings except composite keys on `role_permissions`, `user_roles`, and `knowledge_article_tags`; the string key on `system_settings`; and integer year on `ticket_number_sequences` / `knowledge_article_number_sequences`.
 
 ## Phase 1 tables
 
@@ -46,8 +47,43 @@ Append-only timeline. Actor set null if removed. Cascade with ticket.
 
 Metadata only. `storage_key` unique. Files live on private disk. Internal flag hides employee downloads. Cascade with ticket.
 
+## Phase 3A tables
+
+### knowledge_article_number_sequences
+
+Primary key `year`. Atomic `KB-{year}-{######}` allocation (same pattern as tickets).
+
+### knowledge_categories
+
+Unique `code`. Optional `parent_id` with `ON DELETE RESTRICT`. Seeded independently of ticket categories.
+
+### knowledge_tags / knowledge_article_tags
+
+Tags by unique `slug`. M2M to articles.
+
+### knowledge_articles
+
+Unique `number`. Status enum: DRAFT, IN_REVIEW, APPROVED, PUBLISHED, ARCHIVED. Locale: EN, MS, BOTH. Soft delete via `deleted_at`. Author required; reviewer optional. Category `ON DELETE RESTRICT`.
+
+### knowledge_article_versions
+
+Immutable snapshots per version number (`@@unique([articleId, version])`).
+
+### knowledge_article_reviews
+
+Append-only lifecycle actions (submit, approve, reject, publish, archive, restore) with from/to status.
+
+### knowledge_article_feedback
+
+One feedback row per user per article (`@@unique([articleId, userId])`). Published articles only at service layer.
+
+### knowledge_article_attachments
+
+Metadata for private files (`storage_key` unique). Upload UI deferred to Phase 3B.
+
 ## Integrity choices
 
-- Phase 1 migrations are never rewritten.
-- Audit and ticket activity immutability are application-level.
-- No ticket, knowledge, asset, or SLA tables beyond the Phase 2 ticket module.
+- Phase 1 and Phase 2 migrations are never rewritten.
+- Audit, ticket activity, and knowledge review immutability are application-level.
+- AI conversation / embedding tables are not present until Phase 3C.
+- Asset and SLA tables remain out of scope.
