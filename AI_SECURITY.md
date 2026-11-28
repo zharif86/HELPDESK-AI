@@ -1,6 +1,6 @@
 # AI security (approved controls)
 
-Status: **approved security controls for Phase 3**. Phase 3A enforces the Knowledge Base permission matrix and published-only retrieval on the server. AI runtime controls apply when Phase 3C–3F are implemented. Related: `AI_ARCHITECTURE.md`, `SECURITY.md`, `PHASE3_IMPLEMENTATION_PLAN.md`.
+Status: **approved security controls for Phase 3**. Phase 3A enforces the Knowledge Base permission matrix and published-only retrieval on the server. Phase 3C–3D enforce AI configuration, RAG, conversation ownership, rate limits, and disabled-by-default providers. Related: `AI_ARCHITECTURE.md`, `SECURITY.md`, `PHASE3_IMPLEMENTATION_PLAN.md`.
 
 ## Principles
 

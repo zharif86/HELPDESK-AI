@@ -28,6 +28,7 @@ const ICONS: Record<NavIcon, typeof LayoutDashboard> = {
   queue: Inbox,
   categories: Tags,
   knowledge: BookOpen,
+  assistant: Bot,
   users: Users,
   departments: Building2,
   locations: MapPin,
@@ -37,7 +38,6 @@ const ICONS: Record<NavIcon, typeof LayoutDashboard> = {
 };
 
 const FUTURE = [
-  { label: "AI IT Assistant", icon: Bot },
   { label: "IT Assets", icon: MonitorSmartphone },
   { label: "SLA", icon: Gauge },
   { label: "Reports", icon: BarChart3 },

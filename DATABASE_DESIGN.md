@@ -7,6 +7,7 @@ PostgreSQL database `helpdesk` in local development. Prisma schema: `prisma/sche
 - `20261126040000_phase2_helpdesk_core` — tickets, categories, priority rules, sequences, assignments, comments, activities, attachments; optional `users.specialisation`
 - `20261128070000_phase3a_knowledge_base` — knowledge categories, tags, articles, versions, reviews, feedback, attachments, article number sequences
 - `20261128120000_phase3c_ai_rag_foundation` — AI configuration, document chunks, JSON embeddings, AI usage logs
+- `20261128140000_phase3d_ai_assistant` — AI conversations, messages, response feedback
 
 Primary keys are CUID strings except composite keys on `role_permissions`, `user_roles`, and `knowledge_article_tags`; the string key on `system_settings`; and integer year on `ticket_number_sequences` / `knowledge_article_number_sequences`.
 
@@ -104,9 +105,22 @@ One vector row per chunk for a given `(provider, model, embedding_version)`. `di
 
 Request metadata: actor, feature, provider, model, outcome, latency, optional token counts, `source_refs` (article numbers). No secret columns; metadata redacted on write.
 
+## Phase 3D tables
+
+### ai_conversations
+
+Owner-scoped threads (`user_id`, `title`, `status` ACTIVE|ARCHIVED). Soft-delete via ARCHIVED. Indexed by `(user_id, updated_at)`.
+
+### ai_conversation_messages
+
+`USER` / `ASSISTANT` roles with `COMPLETE` | `FAILED` status. Optional `provider`, `model`, `request_id`, `source_refs` (JSON citation metadata), `error_code`. Cascade with conversation.
+
+### ai_message_feedback
+
+One feedback row per assistant message (`message_id` unique): `helpful`, optional `comment`, owning `user_id`.
+
 ## Integrity choices
 
 - Phase 1 and Phase 2 migrations are never rewritten.
 - Audit, ticket activity, and knowledge review immutability are application-level.
-- Conversation / message tables remain for Phase 3D (chat UI).
 - Asset and SLA tables remain out of scope.

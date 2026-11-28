@@ -11,10 +11,11 @@ import {
   ensureAiConfigurationRow,
   getProviderSelection,
 } from "@/server/services/ai-configuration-service";
+import { TROUBLESHOOTING_SYSTEM_PROMPT } from "@/server/ai/prompts";
 import { retrieveKnowledgeForRag } from "@/server/services/ai-retrieval-service";
 
 /**
- * Server-side grounded answer foundation (no chat UI in Phase 3C).
+ * Server-side grounded answer foundation used by Phase 3D conversations.
  * Uses configured chat provider only — never silent fallback to another vendor.
  */
 export async function generateGroundedAnswer(
@@ -65,8 +66,7 @@ export async function generateGroundedAnswer(
       messages: [
         {
           role: "system",
-          content:
-            "You are an IT helpdesk assistant. Use only the provided Knowledge Base context. Cite article numbers. Do not invent procedures.",
+          content: TROUBLESHOOTING_SYSTEM_PROMPT,
         },
         ...history,
         { role: "user", content: question },

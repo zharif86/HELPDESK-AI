@@ -28,6 +28,7 @@ const NOTICES: Record<string, string> = {
   "knowledge-category-created": "Knowledge category created.",
   "knowledge-category-updated": "Knowledge category saved.",
   "knowledge-tag-created": "Knowledge tag created.",
+  "conversation-deleted": "Conversation deleted.",
 };
 
 export function noticeMessage(value: string | string[] | undefined) {

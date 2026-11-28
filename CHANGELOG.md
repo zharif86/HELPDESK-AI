@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0-phase3d — Phase 3D (AI Assistant UI)
+
+- AI IT Assistant at `/ai-assistant` with conversation sidebar, suggested ICT prompts, and guided troubleshooting.
+- Own-conversation create/list/open/rename/delete with server-side ownership checks.
+- Message send flow reuses Phase 3C orchestration, RAG, rate limits, and usage logging (mock provider).
+- Knowledge Base source attribution with article links; helpful / not helpful feedback.
+- Additive migration for conversations, messages, and feedback. AI remains disabled by default; no AI-to-Ticket (3E).
+
 ## 0.3.0-phase3c — Phase 3C (AI provider + RAG foundation)
 
 - Provider-independent chat and embedding interfaces (OpenAI, Gemini, local OpenAI-compatible, mock, disabled).

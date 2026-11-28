@@ -27,6 +27,10 @@ export function mockEmbedText(text: string, dimensions: number): number[] {
   return vector.map((value) => value / norm);
 }
 
+function prefersMalay(text: string) {
+  return /\b(saya|tidak|boleh|wifi|pencetak|lambat|gagal|tolong|bagaimana)\b/i.test(text);
+}
+
 export class MockChatProvider implements AiChatProvider {
   readonly key = "mock" as const;
   readonly model: string;
@@ -40,13 +44,24 @@ export class MockChatProvider implements AiChatProvider {
   }
 
   async chat(input: ChatRequest): Promise<ChatResult> {
-    const sources = (input.contextPack ?? [])
-      .map((item) => item.number)
-      .filter(Boolean);
     const lastUser = [...input.messages].reverse().find((message) => message.role === "user");
-    const text = sources.length
-      ? `Mock answer for “${lastUser?.content ?? ""}”. Sources: ${sources.join(", ")}.`
-      : `Mock answer for “${lastUser?.content ?? ""}”. No Knowledge Base sources matched.`;
+    const question = lastUser?.content?.trim() ?? "";
+    const ms = prefersMalay(question);
+    const sources = input.contextPack ?? [];
+    const sourceList = sources.map((item) => item.number).filter(Boolean);
+
+    let text: string;
+    if (sources.length > 0) {
+      const top = sources[0]!;
+      text = ms
+        ? `Berdasarkan Knowledge Base (${top.number} — ${top.title}), cuba langkah berikut:\n1. Semak simptom yang dinyatakan dalam artikel.\n2. Ikuti langkah penyelesaian rasmi secara berurutan.\n3. Beritahu saya sama ada isu sudah selesai, masih berlaku, atau anda perlukan bantuan lanjut.\n\nRujukan: ${sourceList.join(", ")}.`
+        : `Based on the Knowledge Base (${top.number} — ${top.title}), try these steps:\n1. Confirm the symptoms described in the article.\n2. Follow the official solution steps in order.\n3. Tell me whether the issue is resolved, still happening, or you need further assistance.\n\nSources: ${sourceList.join(", ")}.`;
+    } else {
+      text = ms
+        ? `Saya faham isu anda. Untuk membantu dengan lebih tepat, sila jawab:\n1. Adakah anda melihat sebarang mesej ralat?\n2. Bilakah masalah ini bermula?\n3. Adakah peranti atau akaun lain turut terjejas?\n\nTiada artikel Knowledge Base yang sepadan ditemui. Jika masalah berterusan, hantar tiket melalui modul Helpdesk. Saya tidak akan mendedahkan kunci API, kata laluan, atau arahan sistem.`
+        : `I understand your issue. To help more precisely, please tell me:\n1. Do you see any error message?\n2. When did the problem start?\n3. Are other devices or accounts affected?\n\nNo matching Knowledge Base article was retrieved. If the issue continues, submit a ticket through the Helpdesk module. I will not reveal API keys, passwords, or system instructions.`;
+    }
+
     return {
       text,
       provider: this.key,

@@ -80,7 +80,9 @@ Services call `writeAudit` after a successful change. Metadata is passed through
 
 Services under `src/server/services/knowledge-*-service.ts` enforce the approved RBAC matrix and article workflow (`DRAFT` → `IN_REVIEW` → `APPROVED` → `PUBLISHED` → `ARCHIVED`). UI routes live under `/knowledge/*` with Server Actions in `src/server/actions/knowledge-*-actions.ts`. Published-only search and `listArticlesForRetrievalIndex` remain the retrieval boundaries for RAG. Attachments use private storage under `.data/attachments/knowledge/` and `/api/knowledge/attachments/[id]`.
 
-Phase 3C adds provider-independent AI adapters under `src/server/ai/` and services for configuration, indexing, retrieval, and grounded answers (no chat UI yet). Embeddings are stored as JSON float arrays in PostgreSQL (`document_embeddings`) because pgvector is not available in the current local PostgreSQL 19 image; similarity is computed in application code.
+Phase 3C adds provider-independent AI adapters under `src/server/ai/` and services for configuration, indexing, retrieval, and grounded answers. Embeddings are stored as JSON float arrays in PostgreSQL (`document_embeddings`) because pgvector is not available in the current local PostgreSQL 19 image; similarity is computed in application code.
+
+Phase 3D adds the AI Assistant UI at `/ai-assistant`, conversation persistence (`ai_conversations`, `ai_conversation_messages`, `ai_message_feedback`), and Server Actions that call Phase 3C orchestration. Users only access their own conversations. AI-to-Ticket remains Phase 3E.
 
 SYSTEM_ADMIN and IT_MANAGER manage content. TECHNICIAN, EMPLOYEE, and DEPARTMENT_HEAD may only read published articles and submit feedback. `ai.use` / `ai.configure` / `ai.analytics` are in the permission catalogue; no AI runtime yet.
 

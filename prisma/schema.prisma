@@ -2,7 +2,8 @@
 // Phase 2: helpdesk tickets, categories, assignments, comments, activities, attachments.
 // Phase 3A: knowledge base categories, articles, tags, versions, feedback, attachments.
 // Phase 3C: AI configuration, document chunks/embeddings (JSON vectors), usage logs.
-// Conversations / chat UI and assets / SLA remain for later phases.
+// Phase 3D: AI assistant conversations, messages, and response feedback.
+// Assets / SLA remain for later phases.
 
 generator client {
   provider = "prisma-client"
@@ -132,6 +133,8 @@ model User {
   knowledgeArticleAttachments KnowledgeArticleAttachment[] @relation("KnowledgeArticleAttachmentUploader")
   aiConfigurationsUpdated    AiConfiguration[] @relation("AiConfigurationUpdatedBy")
   aiUsageLogs                AiUsageLog[]      @relation("AiUsageActor")
+  aiConversations            AiConversation[]  @relation("AiConversationOwner")
+  aiMessageFeedback          AiMessageFeedback[] @relation("AiMessageFeedbackAuthor")
 
   @@index([departmentId])
   @@index([locationId])
@@ -766,4 +769,74 @@ model AiUsageLog {
   @@index([outcome])
   @@index([requestId])
   @@map("ai_usage_logs")
+}
+
+enum AiConversationStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum AiMessageRole {
+  USER
+  ASSISTANT
+}
+
+enum AiMessageStatus {
+  COMPLETE
+  FAILED
+}
+
+model AiConversation {
+  id        String               @id @default(cuid())
+  userId    String               @map("user_id")
+  title     String
+  status    AiConversationStatus @default(ACTIVE)
+  createdAt DateTime             @default(now()) @map("created_at")
+  updatedAt DateTime             @updatedAt @map("updated_at")
+
+  user     User                    @relation("AiConversationOwner", fields: [userId], references: [id], onDelete: Cascade)
+  messages AiConversationMessage[]
+
+  @@index([userId, updatedAt])
+  @@index([status])
+  @@map("ai_conversations")
+}
+
+model AiConversationMessage {
+  id             String          @id @default(cuid())
+  conversationId String          @map("conversation_id")
+  role           AiMessageRole
+  content        String
+  status         AiMessageStatus @default(COMPLETE)
+  provider       String?
+  model          String?
+  requestId      String?         @map("request_id")
+  sourceRefs     Json?           @map("source_refs")
+  errorCode      String?         @map("error_code")
+  createdAt      DateTime        @default(now()) @map("created_at")
+
+  conversation AiConversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  feedback     AiMessageFeedback?
+
+  @@index([conversationId, createdAt])
+  @@index([role])
+  @@index([requestId])
+  @@map("ai_conversation_messages")
+}
+
+model AiMessageFeedback {
+  id        String   @id @default(cuid())
+  messageId String   @unique @map("message_id")
+  userId    String   @map("user_id")
+  helpful   Boolean
+  comment   String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  message AiConversationMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user    User                  @relation("AiMessageFeedbackAuthor", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([helpful])
+  @@map("ai_message_feedback")
 }

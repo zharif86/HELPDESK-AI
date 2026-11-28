@@ -9,7 +9,8 @@ export type NavIcon =
   | "audit"
   | "settings"
   | "categories"
-  | "knowledge";
+  | "knowledge"
+  | "assistant";
 
 export type NavItem = {
   href: string;
@@ -68,6 +69,17 @@ const GROUPS: NavGroup[] = [
         label: "Ticket categories",
         icon: "categories",
         permission: "ticket_categories.manage",
+      },
+    ],
+  },
+  {
+    label: "Assistant",
+    items: [
+      {
+        href: "/ai-assistant",
+        label: "AI IT Assistant",
+        icon: "assistant",
+        permission: "ai.use",
       },
     ],
   },
