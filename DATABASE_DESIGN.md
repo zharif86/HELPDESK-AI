@@ -8,6 +8,7 @@ PostgreSQL database `helpdesk` in local development. Prisma schema: `prisma/sche
 - `20261128070000_phase3a_knowledge_base` — knowledge categories, tags, articles, versions, reviews, feedback, attachments, article number sequences
 - `20261128120000_phase3c_ai_rag_foundation` — AI configuration, document chunks, JSON embeddings, AI usage logs
 - `20261128140000_phase3d_ai_assistant` — AI conversations, messages, response feedback
+- `20261128160000_phase3e_ai_to_ticket` — AI ticket submission / idempotency records
 
 Primary keys are CUID strings except composite keys on `role_permissions`, `user_roles`, and `knowledge_article_tags`; the string key on `system_settings`; and integer year on `ticket_number_sequences` / `knowledge_article_number_sequences`.
 
@@ -118,6 +119,10 @@ Owner-scoped threads (`user_id`, `title`, `status` ACTIVE|ARCHIVED). Soft-delete
 ### ai_message_feedback
 
 One feedback row per assistant message (`message_id` unique): `helpful`, optional `comment`, owning `user_id`.
+
+### ai_ticket_submissions
+
+Idempotent AI-to-ticket workflow rows: unique `idempotency_key`, status `DRAFT|SUBMITTING|SUBMITTED|FAILED`, optional unique `ticket_id` / `ticket_number`, `draft_payload` JSON, `troubleshooting_summary`. Ticket rows themselves remain in `tickets` and are created only via the Ticket Service.
 
 ## Integrity choices
 

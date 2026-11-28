@@ -82,7 +82,9 @@ Services under `src/server/services/knowledge-*-service.ts` enforce the approved
 
 Phase 3C adds provider-independent AI adapters under `src/server/ai/` and services for configuration, indexing, retrieval, and grounded answers. Embeddings are stored as JSON float arrays in PostgreSQL (`document_embeddings`) because pgvector is not available in the current local PostgreSQL 19 image; similarity is computed in application code.
 
-Phase 3D adds the AI Assistant UI at `/ai-assistant`, conversation persistence (`ai_conversations`, `ai_conversation_messages`, `ai_message_feedback`), and Server Actions that call Phase 3C orchestration. Users only access their own conversations. AI-to-Ticket remains Phase 3E.
+Phase 3D adds the AI Assistant UI at `/ai-assistant`, conversation persistence (`ai_conversations`, `ai_conversation_messages`, `ai_message_feedback`), and Server Actions that call Phase 3C orchestration. Users only access their own conversations.
+
+Phase 3E adds user-confirmed AI-to-Ticket: draft preparation, review UI, and idempotent submission through the existing Ticket Service (`source: AI`, conversation `aiSessionRef`). Tickets are never created without explicit confirmation.
 
 SYSTEM_ADMIN and IT_MANAGER manage content. TECHNICIAN, EMPLOYEE, and DEPARTMENT_HEAD may only read published articles and submit feedback. `ai.use` / `ai.configure` / `ai.analytics` are in the permission catalogue; no AI runtime yet.
 

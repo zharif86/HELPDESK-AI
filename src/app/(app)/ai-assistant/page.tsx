@@ -10,7 +10,7 @@ export default async function AiAssistantPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { actor } = await requirePagePermission("ai.use");
+  const { actor, user } = await requirePagePermission("ai.use");
   const params = await searchParams;
   const [status, listed] = await Promise.all([
     getAiRuntimeStatus(actor),
@@ -24,7 +24,12 @@ export default async function AiAssistantPage({
         description="Guided ICT troubleshooting in Bahasa Melayu or English, grounded in published Knowledge Base articles when available."
       />
       <Flash notice={firstParam(params.notice)} error={firstParam(params.error)} />
-      <AssistantWorkspace status={status} conversations={listed.items} active={null} />
+      <AssistantWorkspace
+        status={status}
+        conversations={listed.items}
+        active={null}
+        canCreateTicket={user.permissions.includes("tickets.create")}
+      />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { buttonClass, inputClass, secondaryButtonClass } from "@/components/admi
 import { PendingButton } from "@/components/ai/pending-button";
 import { AI_ASSISTANT_SUGGESTIONS } from "@/lib/ai-assistant";
 import { idleState } from "@/server/actions/state";
+import { TicketDraftPanel } from "@/components/ai/ticket-draft-panel";
 import {
   createAiConversationAction,
   deleteAiConversationAction,
@@ -56,6 +57,7 @@ export function AssistantWorkspace({
   status,
   conversations,
   active,
+  canCreateTicket = false,
 }: {
   status: RuntimeStatus;
   conversations: ConversationSummary[];
@@ -64,6 +66,7 @@ export function AssistantWorkspace({
     title: string;
     messages: Message[];
   };
+  canCreateTicket?: boolean;
 }) {
   const [createState, createAction] = useActionState(createAiConversationAction, idleState);
   const [sendState, sendAction, sendPending] = useActionState(
@@ -222,6 +225,15 @@ export function AssistantWorkspace({
               ) : null}
               <div ref={bottomRef} />
             </div>
+
+            {active.messages.length > 0 ? (
+              <div className="border-t border-slate-200 p-4">
+                <TicketDraftPanel
+                  conversationId={active.id}
+                  canCreateTicket={canCreateTicket}
+                />
+              </div>
+            ) : null}
 
             {status.enabled ? (
               <div className="border-t border-slate-200 p-4">

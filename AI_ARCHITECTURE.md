@@ -1,6 +1,6 @@
 # AI architecture (approved design)
 
-Status: **approved architecture for Phase 3**. Phase 3C delivered the provider abstraction, configuration, usage logging, and published-only RAG foundation (JSON vectors; external calls blocked by default). Phase 3D delivered the AI Assistant UI and conversation persistence at `/ai-assistant`. Ticket creation from AI remains Phase 3E.
+Status: **approved architecture for Phase 3**. Phase 3C delivered the provider abstraction, configuration, usage logging, and published-only RAG foundation (JSON vectors; external calls blocked by default). Phase 3D delivered the AI Assistant UI and conversation persistence at `/ai-assistant`. Phase 3E delivered user-confirmed AI-to-Ticket via the existing Ticket Service with idempotent submission records.
 
 Related: `PHASE3_IMPLEMENTATION_PLAN.md`, `AI_SECURITY.md`, `DEVELOPMENT_ROADMAP.md`.
 

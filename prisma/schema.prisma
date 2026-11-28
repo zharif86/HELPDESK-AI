@@ -3,6 +3,7 @@
 // Phase 3A: knowledge base categories, articles, tags, versions, feedback, attachments.
 // Phase 3C: AI configuration, document chunks/embeddings (JSON vectors), usage logs.
 // Phase 3D: AI assistant conversations, messages, and response feedback.
+// Phase 3E: AI-to-ticket submissions (idempotent, user-confirmed).
 // Assets / SLA remain for later phases.
 
 generator client {
@@ -135,6 +136,7 @@ model User {
   aiUsageLogs                AiUsageLog[]      @relation("AiUsageActor")
   aiConversations            AiConversation[]  @relation("AiConversationOwner")
   aiMessageFeedback          AiMessageFeedback[] @relation("AiMessageFeedbackAuthor")
+  aiTicketSubmissions        AiTicketSubmission[] @relation("AiTicketSubmissionOwner")
 
   @@index([departmentId])
   @@index([locationId])
@@ -373,6 +375,8 @@ model Ticket {
   aiSuggestedPriority   TicketPriority? @map("ai_suggested_priority")
   aiConfidenceScore     Float?         @map("ai_confidence_score")
   aiSessionRef          String?        @map("ai_session_ref")
+  /// Unique per AI-to-ticket confirmation attempt; enables recovery if submission finalisation fails.
+  aiIdempotencyKey      String?        @unique @map("ai_idempotency_key")
   requesterId           String         @map("requester_id")
   departmentId          String?        @map("department_id")
   locationId            String?        @map("location_id")
@@ -794,12 +798,44 @@ model AiConversation {
   createdAt DateTime             @default(now()) @map("created_at")
   updatedAt DateTime             @updatedAt @map("updated_at")
 
-  user     User                    @relation("AiConversationOwner", fields: [userId], references: [id], onDelete: Cascade)
-  messages AiConversationMessage[]
+  user         User                    @relation("AiConversationOwner", fields: [userId], references: [id], onDelete: Cascade)
+  messages     AiConversationMessage[]
+  ticketSubmissions AiTicketSubmission[]
 
   @@index([userId, updatedAt])
   @@index([status])
   @@map("ai_conversations")
+}
+
+enum AiTicketSubmissionStatus {
+  DRAFT
+  SUBMITTING
+  SUBMITTED
+  FAILED
+}
+
+/// Idempotent AI-to-ticket submissions. Ticket rows are created only via Ticket Service.
+model AiTicketSubmission {
+  id              String                   @id @default(cuid())
+  conversationId  String                   @map("conversation_id")
+  userId          String                   @map("user_id")
+  idempotencyKey  String                   @unique @map("idempotency_key")
+  status          AiTicketSubmissionStatus @default(DRAFT)
+  ticketId        String?                  @unique @map("ticket_id")
+  ticketNumber    String?                  @map("ticket_number")
+  draftPayload    Json                     @map("draft_payload")
+  troubleshootingSummary String            @map("troubleshooting_summary")
+  errorMessage    String?                  @map("error_message")
+  createdAt       DateTime                 @default(now()) @map("created_at")
+  updatedAt       DateTime                 @updatedAt @map("updated_at")
+  submittedAt     DateTime?                @map("submitted_at")
+
+  conversation AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User           @relation("AiTicketSubmissionOwner", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, status])
+  @@index([userId, createdAt])
+  @@map("ai_ticket_submissions")
 }
 
 model AiConversationMessage {

@@ -43,6 +43,7 @@ Callers without `knowledge.read` receive author/reviewer **name** only; email is
 - No silent cross-provider fallback. Usage logs store metadata and article numbers, not secrets or full prompts.
 - Per-user hourly rate limits are enforced in application code via `ai_usage_logs`.
 - Phase 3D conversations are owner-scoped (`ai.use` + `userId` match). Cross-user conversation access is denied. System prompts are never returned to the client.
+- Phase 3E AI-to-Ticket requires `ai.use` + `tickets.create`, explicit confirmation (`confirm=yes`), and server-side idempotency keys. Requester is always the authenticated user. Ticket `source`/`aiSessionRef` are set only by the server integration path, never from client mass-assignment.
 
 ## Production seed
 

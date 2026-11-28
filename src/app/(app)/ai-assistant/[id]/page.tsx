@@ -17,7 +17,7 @@ export default async function AiAssistantConversationPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { actor } = await requirePagePermission("ai.use");
+  const { actor, user } = await requirePagePermission("ai.use");
   const { id } = await params;
   const query = await searchParams;
 
@@ -44,6 +44,7 @@ export default async function AiAssistantConversationPage({
       <AssistantWorkspace
         status={status}
         conversations={listed.items}
+        canCreateTicket={user.permissions.includes("tickets.create")}
         active={{
           id: conversation.id,
           title: conversation.title,

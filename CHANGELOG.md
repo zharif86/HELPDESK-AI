@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0-phase3e — Phase 3E (AI-to-Ticket)
+
+- User-confirmed ticket draft from AI conversations with editable fields and explicit submit.
+- Submissions go through the existing Ticket Service (`source: AI`, `aiSessionRef`, diagnostic summary).
+- Idempotent `ai_ticket_submissions` records prevent duplicate creates on retry/double-submit.
+- Audit events for draft, confirmation, success, failure, and duplicate rejection.
+- No external AI provider activation; Phase 3F not started.
+
 ## 0.3.0-phase3d — Phase 3D (AI Assistant UI)
 
 - AI IT Assistant at `/ai-assistant` with conversation sidebar, suggested ICT prompts, and guided troubleshooting.

@@ -14,7 +14,19 @@ import { assertCategoryAssignable } from "@/server/services/category-service";
 import { resolvePriority } from "@/server/services/priority-service";
 import { createTicketSchema, type CreateTicketInput } from "@/server/validators/tickets";
 import { zodFieldErrors } from "@/server/validators/common";
-import type { Prisma, TicketStatus } from "@/generated/prisma/client";
+import type { Prisma, TicketPriority, TicketSource, TicketStatus } from "@/generated/prisma/client";
+
+export type CreateTicketOptions = {
+  /** Server-only. Never accept from client FormData. */
+  source?: TicketSource;
+  aiSessionRef?: string | null;
+  aiDiagnosticSummary?: string | null;
+  aiSuggestedCategoryId?: string | null;
+  aiSuggestedPriority?: TicketPriority | null;
+  aiConfidenceScore?: number | null;
+  /** Unique AI-to-ticket confirmation key for idempotent recovery. */
+  aiIdempotencyKey?: string | null;
+};
 
 function parseCreate(input: unknown): CreateTicketInput {
   try {
@@ -53,7 +65,7 @@ async function ticketListWhere(actor: Actor): Promise<Prisma.TicketWhereInput> {
   return { OR: clauses };
 }
 
-export async function createTicket(actor: Actor, input: unknown) {
+export async function createTicket(actor: Actor, input: unknown, options?: CreateTicketOptions) {
   assertPermission(actor, "tickets.create");
   const data = parseCreate(input);
   await assertCategoryAssignable(data.categoryId, data.subcategoryId);
@@ -77,9 +89,11 @@ export async function createTicket(actor: Actor, input: unknown) {
   }
 
   const priority = await resolvePriority(data.impact, data.urgency);
-  const source = actor.roleKeys.includes("SYSTEM_ADMIN") || actor.roleKeys.includes("IT_MANAGER")
-    ? "ADMIN"
-    : "USER";
+  const source: TicketSource =
+    options?.source ??
+    (actor.roleKeys.includes("SYSTEM_ADMIN") || actor.roleKeys.includes("IT_MANAGER")
+      ? "ADMIN"
+      : "USER");
 
   const ticket = await prisma.$transaction(async (tx) => {
     const number = await nextTicketNumber(tx);
@@ -108,6 +122,12 @@ export async function createTicket(actor: Actor, input: unknown) {
         subcategoryId: data.subcategoryId,
         createdById: actor.id,
         updatedById: actor.id,
+        aiSessionRef: options?.aiSessionRef ?? null,
+        aiDiagnosticSummary: options?.aiDiagnosticSummary ?? null,
+        aiSuggestedCategoryId: options?.aiSuggestedCategoryId ?? null,
+        aiSuggestedPriority: options?.aiSuggestedPriority ?? null,
+        aiConfidenceScore: options?.aiConfidenceScore ?? null,
+        aiIdempotencyKey: options?.aiIdempotencyKey ?? null,
       },
     });
     await tx.ticketActivity.create({
@@ -122,6 +142,9 @@ export async function createTicket(actor: Actor, input: unknown) {
           impact: created.impact,
           urgency: created.urgency,
           categoryId: created.categoryId,
+          source: created.source,
+          aiSessionRef: created.aiSessionRef,
+          aiIdempotencyKey: created.aiIdempotencyKey,
         },
       },
     });
@@ -134,7 +157,14 @@ export async function createTicket(actor: Actor, input: unknown) {
     entityType: "ticket",
     entityId: ticket.id,
     summary: `Created ticket ${ticket.number}.`,
-    metadata: { number: ticket.number, priority: ticket.priority, status: ticket.status },
+    metadata: {
+      number: ticket.number,
+      priority: ticket.priority,
+      status: ticket.status,
+      source: ticket.source,
+      aiSessionRef: ticket.aiSessionRef,
+      aiIdempotencyKey: ticket.aiIdempotencyKey,
+    },
     ipAddress: actor.ipAddress,
     userAgent: actor.userAgent,
   });
