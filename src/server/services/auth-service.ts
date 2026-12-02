@@ -1,7 +1,7 @@
 import "server-only";
 
 import { DUMMY_PASSWORD_HASH, hashPassword, verifyPassword } from "@/server/auth/password";
-import { FixedWindowLimiter } from "@/server/auth/rate-limit";
+import { DurableFixedWindowLimiter } from "@/server/auth/durable-rate-limit";
 import { createSessionToken, hashSessionToken } from "@/server/auth/tokens";
 import type { RequestMeta } from "@/server/access/types";
 import { writeAudit } from "@/server/audit";
@@ -15,12 +15,14 @@ const LOCKED_MESSAGE = "This account is temporarily locked. Try again later or c
 const DISABLED_MESSAGE = "This account is disabled. Contact a system administrator.";
 const RATE_MESSAGE = "Too many sign-in attempts. Wait a few minutes and try again.";
 
-export const loginEmailLimiter = new FixedWindowLimiter(10, 15 * 60 * 1000);
-export const loginIpLimiter = new FixedWindowLimiter(30, 15 * 60 * 1000);
+/** Durable across restarts/instances (PostgreSQL). See durable-rate-limit.ts. */
+export const loginEmailLimiter = new DurableFixedWindowLimiter(10, 15 * 60 * 1000);
+/** Applied only when TRUST_PROXY provides a client IP. */
+export const loginIpLimiter = new DurableFixedWindowLimiter(30, 15 * 60 * 1000);
 
-export function resetLoginLimiters() {
-  loginEmailLimiter.reset();
-  loginIpLimiter.reset();
+export async function resetLoginLimiters() {
+  await loginEmailLimiter.resetAll();
+  await loginIpLimiter.resetAll();
 }
 
 export async function loginWithPassword(
@@ -28,10 +30,11 @@ export async function loginWithPassword(
   meta: RequestMeta,
 ) {
   const email = input.email.trim().toLowerCase();
-  if (!loginEmailLimiter.check(`email:${email}`).allowed) {
+  if (!(await loginEmailLimiter.check(`email:${email}`)).allowed) {
     return { ok: false as const, message: RATE_MESSAGE };
   }
-  if (meta.ipAddress && !loginIpLimiter.check(`ip:${meta.ipAddress}`).allowed) {
+  // AUTH-02: never invent an IP bucket. Without trusted IP, email + account lockout apply.
+  if (meta.ipAddress && !(await loginIpLimiter.check(`ip:${meta.ipAddress}`)).allowed) {
     return { ok: false as const, message: RATE_MESSAGE };
   }
 
@@ -143,6 +146,18 @@ export async function logoutCurrentSession(token: string | undefined, meta: Requ
       userAgent: meta.userAgent,
     });
   });
+}
+
+/**
+ * GET-safe session-end behaviour (AUTH-01).
+ * Clears an orphan/expired/revoked cookie only.
+ * Never revokes or clears a still-valid session — that requires POST / logoutAction.
+ */
+export async function prepareGetSessionEnd(token: string | undefined): Promise<{ clearCookie: boolean }> {
+  if (!token) return { clearCookie: true };
+  const active = await resolveSession(token);
+  if (!active) return { clearCookie: true };
+  return { clearCookie: false };
 }
 
 export async function resolveSession(token: string) {

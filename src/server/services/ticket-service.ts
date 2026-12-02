@@ -9,6 +9,7 @@ import { writeAudit } from "@/server/audit";
 import { prisma } from "@/server/db";
 import { AppError, ForbiddenError } from "@/server/errors";
 import { assertCanViewTicket } from "@/server/tickets/access";
+import { filterTicketActivitiesForActor } from "@/server/tickets/activity-visibility";
 import { nextTicketNumber } from "@/server/tickets/numbering";
 import { assertCategoryAssignable } from "@/server/services/category-service";
 import { resolvePriority } from "@/server/services/priority-service";
@@ -199,7 +200,11 @@ export async function getTicket(actor: Actor, id: string) {
   });
   if (!ticket) return null;
   await assertCanViewTicket(actor, ticket);
-  return ticket;
+  const { activities } = await filterTicketActivitiesForActor(actor, ticket.activities);
+  return {
+    ...ticket,
+    activities,
+  };
 }
 
 export async function listTickets(

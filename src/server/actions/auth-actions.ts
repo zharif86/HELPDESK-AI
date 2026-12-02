@@ -3,14 +3,13 @@
 import { redirect } from "next/navigation";
 import { isSafeNextPath } from "@/lib/paths";
 import { setSessionCookie, clearSessionCookie, readSessionCookie } from "@/server/auth/cookie";
-import { loginWithPassword, logoutCurrentSession } from "@/server/services/auth-service";
+import { loginWithPassword, logoutCurrentSession, changeOwnPassword } from "@/server/services/auth-service";
 import { getRequestMeta } from "@/server/http/request-meta";
 import { passwordsMatch, readString } from "@/server/forms";
 import { toActionState, type ActionState } from "@/server/actions/state";
 import { loginSchema } from "@/server/validators/auth";
 import { changePasswordSchema } from "@/server/validators/users";
 import { requireUser } from "@/server/auth/current-user";
-import { changeOwnPassword } from "@/server/services/auth-service";
 
 export async function loginAction(_state: ActionState, formData: FormData): Promise<ActionState> {
   try {
@@ -36,6 +35,10 @@ export async function loginAction(_state: ActionState, formData: FormData): Prom
   }
 }
 
+/**
+ * Primary logout path (AUTH-01). Server Actions are CSRF-protected by Next.js Origin checks.
+ * Revokes the DB session, then clears the cookie. Safe to call repeatedly.
+ */
 export async function logoutAction() {
   const meta = await getRequestMeta();
   const token = await readSessionCookie();

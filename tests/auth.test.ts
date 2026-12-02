@@ -6,8 +6,8 @@ import { createAccount, prisma, resetDatabase, TEST_PASSWORD } from "./helpers";
 const meta = { ipAddress: null, userAgent: "test" };
 
 beforeEach(async () => {
-  resetLoginLimiters();
   await resetDatabase();
+  await resetLoginLimiters();
 });
 
 describe("authentication", () => {

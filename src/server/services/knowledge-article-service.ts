@@ -520,9 +520,13 @@ export async function publishKnowledgeArticle(actor: Actor, id: string, noteInpu
     summary: `Published attachment set recorded for ${published.number}.`,
     metadata: { number: published.number, attachments: attachmentTrace },
   });
-  // Phase 3C: index published text for RAG (attachments excluded).
-  const { reindexPublishedArticle } = await import("@/server/services/ai-indexing-service");
-  await reindexPublishedArticle(published.id, actor.id).catch(() => undefined);
+  // Phase 3C/B2: index after publish commit. Publication success ≠ index success.
+  const { indexPublishedArticleSafely } = await import("@/server/services/knowledge-index-lifecycle");
+  await indexPublishedArticleSafely({
+    articleId: published.id,
+    articleNumber: published.number,
+    actorId: actor.id,
+  });
   return published;
 }
 
@@ -530,8 +534,13 @@ export async function archiveKnowledgeArticle(actor: Actor, id: string, noteInpu
   const archived = await transitionArticle(actor, id, "ARCHIVED", "knowledge.archive", "archived", noteInput, {
     archivedAt: new Date(),
   });
-  const { removeArticleFromIndex } = await import("@/server/services/ai-indexing-service");
-  await removeArticleFromIndex(archived.id, actor.id).catch(() => undefined);
+  const { removeArticleIndexSafely } = await import("@/server/services/knowledge-index-lifecycle");
+  await removeArticleIndexSafely({
+    articleId: archived.id,
+    articleNumber: archived.number,
+    actorId: actor.id,
+    reason: "archived",
+  });
   return archived;
 }
 
@@ -540,9 +549,23 @@ export async function restoreKnowledgeArticle(actor: Actor, id: string, noteInpu
     archivedAt: null,
     publishedAt: null,
   });
-  const { removeArticleFromIndex } = await import("@/server/services/ai-indexing-service");
-  await removeArticleFromIndex(restored.id, actor.id).catch(() => undefined);
+  const { removeArticleIndexSafely } = await import("@/server/services/knowledge-index-lifecycle");
+  await removeArticleIndexSafely({
+    articleId: restored.id,
+    articleNumber: restored.number,
+    actorId: actor.id,
+    reason: "restored",
+  });
   return restored;
+}
+
+/** Idempotent retrieval-index retry for published articles (Wave B2). */
+export async function retryKnowledgeArticleIndexing(actor: Actor, articleId: string) {
+  assertPermission(actor, "knowledge.publish");
+  const { retryKnowledgeArticleIndexing: retry } = await import(
+    "@/server/services/knowledge-index-lifecycle"
+  );
+  return retry(actor.id, articleId);
 }
 
 export async function getKnowledgeDashboardStats(actor: Actor) {

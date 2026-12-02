@@ -78,6 +78,14 @@ enum KnowledgeArticleLocale {
   BOTH
 }
 
+enum KnowledgeRetrievalIndexStatus {
+  NONE
+  PENDING
+  INDEXED
+  FAILED
+  REMOVED
+}
+
 model User {
   id                  String     @id @default(cuid())
   email               String     @unique
@@ -265,6 +273,42 @@ model Session {
   @@index([userId])
   @@index([expiresAt])
   @@map("sessions")
+}
+
+/// Durable fixed-window rate limit buckets (Wave B4). Shared across app instances via PostgreSQL.
+model RateLimitBucket {
+  key       String   @id
+  count     Int      @default(0)
+  resetAt   DateTime @map("reset_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([resetAt])
+  @@map("rate_limit_buckets")
+}
+
+enum AttachmentCleanupStatus {
+  PENDING
+  DONE
+  FAILED
+}
+
+/// Durable queue for physical attachment file removal after parent DB rows are gone (Wave B.1).
+/// Never deletes a file while a live attachment row still references the storage key.
+model AttachmentCleanupJob {
+  id           String                   @id @default(cuid())
+  storageKey   String                   @map("storage_key")
+  parentType   String                   @map("parent_type")
+  parentId     String?                  @map("parent_id")
+  status       AttachmentCleanupStatus  @default(PENDING)
+  attempts     Int                      @default(0)
+  lastError    String?                  @map("last_error")
+  createdAt    DateTime                 @default(now()) @map("created_at")
+  updatedAt    DateTime                 @updatedAt @map("updated_at")
+  completedAt  DateTime?                @map("completed_at")
+
+  @@index([status, createdAt])
+  @@index([storageKey])
+  @@map("attachment_cleanup_jobs")
 }
 
 model AuditLog {
@@ -561,6 +605,11 @@ model KnowledgeArticle {
   publishedAt          DateTime?               @map("published_at")
   archivedAt           DateTime?               @map("archived_at")
   deletedAt            DateTime?               @map("deleted_at")
+  /// RAG index outcome — independent of article workflow status (Wave B2).
+  retrievalIndexStatus KnowledgeRetrievalIndexStatus @default(NONE) @map("retrieval_index_status")
+  retrievalIndexedAt   DateTime?               @map("retrieval_indexed_at")
+  /// Short operational error only — never store article body or secrets.
+  retrievalIndexError  String?                 @map("retrieval_index_error")
   createdById          String?                 @map("created_by_id")
   updatedById          String?                 @map("updated_by_id")
   createdAt            DateTime                @default(now()) @map("created_at")

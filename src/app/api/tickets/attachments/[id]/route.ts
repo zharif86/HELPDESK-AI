@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/server/auth/current-user";
+import { contentDispositionAttachment } from "@/server/http/download-filename";
 import { getRequestMeta } from "@/server/http/request-meta";
 import { openTicketAttachment } from "@/server/services/attachment-service";
 import { ForbiddenError, AppError } from "@/server/errors";
@@ -32,7 +33,7 @@ export async function GET(
     return new NextResponse(bytes, {
       headers: {
         "Content-Type": attachment.mimeType,
-        "Content-Disposition": `attachment; filename="${attachment.originalName.replaceAll('"', "")}"`,
+        "Content-Disposition": contentDispositionAttachment(attachment.originalName),
         "Cache-Control": "private, no-store",
       },
     });

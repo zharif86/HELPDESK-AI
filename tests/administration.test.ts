@@ -9,8 +9,8 @@ import { loginWithPassword, resetLoginLimiters } from "../src/server/services/au
 import { createAccount, prisma, resetDatabase, TEST_PASSWORD } from "./helpers";
 
 beforeEach(async () => {
-  resetLoginLimiters();
   await resetDatabase();
+  await resetLoginLimiters();
 });
 
 describe("administration", () => {
