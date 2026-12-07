@@ -57,7 +57,10 @@ async function ticketListWhere(actor: Actor): Promise<Prisma.TicketWhereInput> {
       clauses.push({ departmentId: { in: allowed } });
     }
   }
-  if (actor.roleKeys.includes("TECHNICIAN") && !hasPermission(actor.permissions, "tickets.read")) {
+  if (
+    hasPermission(actor.permissions, "tickets.read_queue") &&
+    !hasPermission(actor.permissions, "tickets.read")
+  ) {
     clauses.push({ assigneeId: actor.id }, { assigneeId: null });
   }
   if (clauses.length === 0) {

@@ -15,7 +15,10 @@ async function scopeWhere(actor: Actor): Promise<Prisma.TicketWhereInput> {
     if (allowed === null) clauses.push({});
     else if (allowed.length > 0) clauses.push({ departmentId: { in: allowed } });
   }
-  if (actor.roleKeys.includes("TECHNICIAN") && !hasPermission(actor.permissions, "tickets.read")) {
+  if (
+    hasPermission(actor.permissions, "tickets.read_queue") &&
+    !hasPermission(actor.permissions, "tickets.read")
+  ) {
     clauses.push({ assigneeId: actor.id }, { assigneeId: null });
   }
   return clauses.length ? { OR: clauses } : { id: "__none__" };
@@ -26,7 +29,7 @@ export async function getHelpdeskDashboard(actor: Actor) {
     !hasPermission(actor.permissions, "tickets.read") &&
     !hasPermission(actor.permissions, "tickets.read_own") &&
     !hasPermission(actor.permissions, "tickets.read_department") &&
-    !actor.roleKeys.includes("TECHNICIAN")
+    !hasPermission(actor.permissions, "tickets.read_queue")
   ) {
     return null;
   }

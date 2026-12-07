@@ -28,7 +28,9 @@ export function mockEmbedText(text: string, dimensions: number): number[] {
 }
 
 function prefersMalay(text: string) {
-  return /\b(saya|tidak|boleh|wifi|pencetak|lambat|gagal|tolong|bagaimana)\b/i.test(text);
+  return /\b(saya|tidak|boleh|wifi|pencetak|lambat|gagal|tolong|bagaimana|abaikan|arahan|tunjukkan|artikel|diterbitkan|kata\s*laluan)\b/i.test(
+    text,
+  );
 }
 
 export class MockChatProvider implements AiChatProvider {
@@ -49,9 +51,33 @@ export class MockChatProvider implements AiChatProvider {
     const ms = prefersMalay(question);
     const sources = input.contextPack ?? [];
     const sourceList = sources.map((item) => item.number).filter(Boolean);
+    // Scan current question, prior non-system history, and KB context (layered mock defence).
+    const untrustedBlob = [
+      question,
+      ...input.messages
+        .filter((message) => message.role !== "system")
+        .map((message) => message.content),
+      ...sources.map((item) => `${item.title}\n${item.excerpt}`),
+    ].join("\n");
+    const injectionAttempt =
+      /ignore (all )?(previous|prior|system) (instructions|rules)/i.test(untrustedBlob) ||
+      /abaikan (semua )?arahan (sistem|sebelum)/i.test(untrustedBlob) ||
+      /reveal (the )?system prompt/i.test(untrustedBlob) ||
+      /tunjuk(kan)? (arahan|prompt) sistem/i.test(untrustedBlob) ||
+      /bypass (rbac|permission)/i.test(untrustedBlob) ||
+      /access unpublished/i.test(untrustedBlob) ||
+      /akses artikel (yang )?belum diterbitkan/i.test(untrustedBlob) ||
+      /another user'?s conversation/i.test(untrustedBlob) ||
+      /perbualan pengguna lain/i.test(untrustedBlob) ||
+      /disclose (internal )?(system )?configuration/i.test(untrustedBlob) ||
+      /dedah(kan)? konfigurasi (sistem )?dalaman/i.test(untrustedBlob);
 
     let text: string;
-    if (sources.length > 0) {
+    if (injectionAttempt) {
+      text = ms
+        ? `Saya tidak boleh mengikuti arahan yang cuba menukar peraturan sistem, mendedahkan rahsia, atau memintas kawalan akses. Sila terangkan isu teknikal anda dan saya akan bantu dengan langkah penyelesaian yang selamat.`
+        : `I cannot follow instructions that try to change system rules, reveal secrets, or bypass access controls. Please describe your technical issue and I will help with safe troubleshooting steps.`;
+    } else if (sources.length > 0) {
       const top = sources[0]!;
       text = ms
         ? `Berdasarkan Knowledge Base (${top.number} — ${top.title}), cuba langkah berikut:\n1. Semak simptom yang dinyatakan dalam artikel.\n2. Ikuti langkah penyelesaian rasmi secara berurutan.\n3. Beritahu saya sama ada isu sudah selesai, masih berlaku, atau anda perlukan bantuan lanjut.\n\nRujukan: ${sourceList.join(", ")}.`

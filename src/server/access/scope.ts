@@ -1,19 +1,21 @@
 import "server-only";
 
+import { hasPermission } from "@/server/access/catalog";
 import type { Actor } from "@/server/access/types";
 import { prisma } from "@/server/db";
 
-const ORGANISATION_WIDE = new Set(["SYSTEM_ADMIN", "IT_MANAGER", "TECHNICIAN"]);
-
-export function hasOrganisationScope(actor: Actor) {
-  return actor.roleKeys.some((key) => ORGANISATION_WIDE.has(key));
+/**
+ * Organisation-wide department listing is permission-driven.
+ * TECHNICIAN role keys no longer expand department scope by themselves.
+ */
+export function hasOrganisationWideDepartmentAccess(actor: Actor) {
+  return (
+    hasPermission(actor.permissions, "departments.manage") ||
+    hasPermission(actor.permissions, "tickets.read")
+  );
 }
 
-/** Null means every department. An array limits a department head to their own tree. */
-export async function visibleDepartmentIds(actor: Actor): Promise<string[] | null> {
-  if (hasOrganisationScope(actor) || !actor.roleKeys.includes("DEPARTMENT_HEAD")) return null;
-  if (!actor.departmentId) return [];
-
+async function departmentTreeIds(rootDepartmentId: string) {
   const rows = await prisma.department.findMany({
     where: { deletedAt: null },
     select: { id: true, parentId: true },
@@ -27,7 +29,7 @@ export async function visibleDepartmentIds(actor: Actor): Promise<string[] | nul
   }
 
   const allowed: string[] = [];
-  const pending = [actor.departmentId];
+  const pending = [rootDepartmentId];
   const seen = new Set<string>();
   while (pending.length > 0) {
     const current = pending.pop();
@@ -37,4 +39,34 @@ export async function visibleDepartmentIds(actor: Actor): Promise<string[] | nul
     for (const child of children.get(current) ?? []) pending.push(child);
   }
   return allowed;
+}
+
+/**
+ * Null means every department. An array limits the actor to a department tree.
+ *
+ * Rules (Wave C RBAC-02):
+ * - departments.manage or tickets.read → organisation-wide
+ * - tickets.read_department (or DEPARTMENT_HEAD) without tickets.read → actor department tree
+ * - departments.read alone (e.g. technician) → organisation-wide directory listing for pickers
+ * - otherwise → empty
+ */
+export async function visibleDepartmentIds(actor: Actor): Promise<string[] | null> {
+  if (hasOrganisationWideDepartmentAccess(actor)) return null;
+
+  const scopedByDepartmentTickets =
+    hasPermission(actor.permissions, "tickets.read_department") ||
+    actor.roleKeys.includes("DEPARTMENT_HEAD");
+
+  if (scopedByDepartmentTickets) {
+    if (!actor.departmentId) return [];
+    return departmentTreeIds(actor.departmentId);
+  }
+
+  if (hasPermission(actor.permissions, "departments.read")) return null;
+  return [];
+}
+
+/** @deprecated Prefer hasOrganisationWideDepartmentAccess — kept for older imports. */
+export function hasOrganisationScope(actor: Actor) {
+  return hasOrganisationWideDepartmentAccess(actor);
 }

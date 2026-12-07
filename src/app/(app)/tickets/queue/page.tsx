@@ -8,6 +8,7 @@ export default async function UnassignedQueuePage() {
   const { actor } = await requireAnyPagePermission([
     "tickets.assign",
     "tickets.read",
+    "tickets.read_queue",
     "tickets.update",
   ]);
   const result = await listTickets(actor, { assigneeId: "unassigned", page: 1 });

@@ -44,7 +44,7 @@ const GROUPS: NavGroup[] = [
         href: "/tickets",
         label: "Tickets",
         icon: "tickets",
-        anyOf: ["tickets.read", "tickets.read_own", "tickets.read_department"],
+        anyOf: ["tickets.read", "tickets.read_own", "tickets.read_department", "tickets.read_queue"],
       },
       {
         href: "/tickets/new",
@@ -56,13 +56,13 @@ const GROUPS: NavGroup[] = [
         href: "/tickets/workspace",
         label: "Technician workspace",
         icon: "queue",
-        anyOf: ["tickets.assign", "tickets.read", "tickets.update"],
+        anyOf: ["tickets.assign", "tickets.read", "tickets.read_queue", "tickets.update"],
       },
       {
         href: "/tickets/queue",
         label: "Unassigned queue",
         icon: "queue",
-        anyOf: ["tickets.assign", "tickets.read", "tickets.update"],
+        anyOf: ["tickets.assign", "tickets.read", "tickets.read_queue", "tickets.update"],
       },
       {
         href: "/admin/ticket-categories",

@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.0-phase3f.4-d0 — Phase 3F.4 Wave D.0 (operational readiness audit)
+
+- Read-only operational readiness audit across D1–D6 (observability, cleanup jobs, KB index, rate limits, backup/DR, E2E).
+- Report: `PHASE3F4_WAVE_D0_OPERATIONAL_READINESS_AUDIT.md`.
+- No Wave D.1+ remediation in this tag; assessment only.
+
+## 0.3.0-phase3f.3 — Phase 3F.3 Waves C–C.2 (security remediation + RBAC sync)
+
+- AI egress PII minimisation, prompt-injection hardening, sanitised AI-to-ticket summaries.
+- RBAC: `tickets.read_queue`, department scope fixes, additive permission sync tooling for development DB.
+- Additive referential-integrity migration; dependency residual notes (`cross-spawn` patched; `effect` deferred with Prisma 7).
+- Reports: Wave C completion, C.1 residual risk, C.2 RBAC sync.
+
+## 0.3.0-phase3f.2-b1 — Phase 3F.2 Waves A–B.1 (security hardening)
+
+- Auth/session, attachment MIME, CSP Report-Only, durable login rate limits, attachment cleanup queue.
+- KB retrieval index status lifecycle; orphan report (dry-run).
+- Completion and residual hardening reports for Waves A–B.1.
+
 ## 0.3.0-phase3e — Phase 3E (AI-to-Ticket)
 
 - User-confirmed ticket draft from AI conversations with editable fields and explicit submit.

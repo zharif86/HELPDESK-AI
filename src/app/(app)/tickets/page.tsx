@@ -20,6 +20,7 @@ export default async function TicketsPage({
     "tickets.read",
     "tickets.read_own",
     "tickets.read_department",
+    "tickets.read_queue",
   ]);
   const params = await searchParams;
   const q = firstParam(params.q) ?? "";

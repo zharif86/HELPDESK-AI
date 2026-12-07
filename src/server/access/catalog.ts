@@ -63,6 +63,10 @@ export const PERMISSIONS = {
     module: "Helpdesk",
     description: "View tickets for your department tree",
   },
+  "tickets.read_queue": {
+    module: "Helpdesk",
+    description: "View assigned tickets and the unassigned technician queue",
+  },
   "tickets.create": {
     module: "Helpdesk",
     description: "Create helpdesk tickets",
@@ -207,6 +211,7 @@ const HELPDESK_MANAGER_PERMISSIONS = [
   "departments.read",
   "locations.read",
   "tickets.read",
+  "tickets.read_queue",
   "tickets.create",
   "tickets.update",
   "tickets.assign",
@@ -229,6 +234,7 @@ const HELPDESK_TECHNICIAN_PERMISSIONS = [
   "departments.read",
   "locations.read",
   "tickets.read_own",
+  "tickets.read_queue",
   "tickets.create",
   "tickets.update",
   "tickets.change_status",

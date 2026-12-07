@@ -11,6 +11,12 @@ import {
   ensureAiConfigurationRow,
   getProviderSelection,
 } from "@/server/services/ai-configuration-service";
+import {
+  sanitiseAssistantOutput,
+  sanitiseOutboundContextPack,
+  sanitiseOutboundHistory,
+  sanitiseOutboundQuestion,
+} from "@/server/ai/outbound-sanitise";
 import { TROUBLESHOOTING_SYSTEM_PROMPT } from "@/server/ai/prompts";
 import { retrieveKnowledgeForRag } from "@/server/services/ai-retrieval-service";
 
@@ -42,6 +48,10 @@ export async function generateGroundedAnswer(
   });
 
   const { items } = await retrieveKnowledgeForRag(actor, question);
+  // Provider egress only — persisted conversation messages stay as originally stored.
+  const outboundHistory = sanitiseOutboundHistory(history);
+  const outboundQuestion = sanitiseOutboundQuestion(question);
+  const outboundContext = sanitiseOutboundContextPack(items);
   const chat = createChatProvider(selection);
   if (!(await chat.isAvailable())) {
     await recordAiUsage({
@@ -68,10 +78,10 @@ export async function generateGroundedAnswer(
           role: "system",
           content: TROUBLESHOOTING_SYSTEM_PROMPT,
         },
-        ...history,
-        { role: "user", content: question },
+        ...outboundHistory,
+        { role: "user", content: outboundQuestion },
       ],
-      contextPack: items,
+      contextPack: outboundContext,
       timeoutMs: config.requestTimeoutMs,
     });
 
@@ -90,7 +100,7 @@ export async function generateGroundedAnswer(
 
     return {
       requestId,
-      text: result.text,
+      text: sanitiseAssistantOutput(result.text),
       provider: result.provider,
       model: result.model,
       sources: items,

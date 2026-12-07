@@ -22,9 +22,9 @@ export async function canViewTicket(actor: Actor, ticket: TicketAccessRow) {
     if (allowed === null) return true;
     if (ticket.departmentId && allowed.includes(ticket.departmentId)) return true;
   }
-  // Technicians without org-wide tickets.read can still open assigned or unassigned queue items.
+  // Queue visibility is permission-driven (tickets.read_queue), not role-key TECHNICIAN.
   if (
-    actor.roleKeys.includes("TECHNICIAN") &&
+    hasPermission(actor.permissions, "tickets.read_queue") &&
     (ticket.assigneeId === actor.id || ticket.assigneeId === null)
   ) {
     return true;

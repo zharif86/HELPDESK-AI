@@ -191,6 +191,12 @@ export async function purgeKnowledgeArticleWithAttachments(actor: Actor, article
 
   const storageKeys = article.attachments.map((row) => row.storageKey);
 
+  // Remove retrieval index rows before parent delete (FK also cascades).
+  await prisma.documentEmbedding.deleteMany({
+    where: { chunk: { articleId: article.id } },
+  });
+  await prisma.documentChunk.deleteMany({ where: { articleId: article.id } });
+
   await prisma.knowledgeArticle.delete({ where: { id: article.id } });
 
   const cleanup = await cleanupUnreferencedStorageKeys({

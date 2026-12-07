@@ -446,6 +446,7 @@ model Ticket {
   comments         TicketComment[]
   activities       TicketActivity[]
   attachments      TicketAttachment[]
+  aiTicketSubmissions AiTicketSubmission[]
 
   @@index([status])
   @@index([priority])
@@ -625,6 +626,7 @@ model KnowledgeArticle {
   reviews     KnowledgeArticleReview[]
   feedback    KnowledgeArticleFeedback[]
   attachments KnowledgeArticleAttachment[]
+  documentChunks DocumentChunk[]
 
   @@index([status])
   @@index([categoryId])
@@ -770,6 +772,7 @@ model DocumentChunk {
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
+  article    KnowledgeArticle    @relation(fields: [articleId], references: [id], onDelete: Cascade)
   embeddings DocumentEmbedding[]
 
   @@unique([articleId, chunkIndex])
@@ -881,6 +884,7 @@ model AiTicketSubmission {
 
   conversation AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   user         User           @relation("AiTicketSubmissionOwner", fields: [userId], references: [id], onDelete: Cascade)
+  ticket       Ticket?        @relation(fields: [ticketId], references: [id], onDelete: SetNull)
 
   @@index([conversationId, status])
   @@index([userId, createdAt])

@@ -11,6 +11,11 @@ import { AppError, ForbiddenError, isUniqueViolation } from "@/server/errors";
 import { resolvePriority } from "@/server/services/priority-service";
 import { createTicket } from "@/server/services/ticket-service";
 import {
+  buildSanitisedTicketDescription,
+  buildTechnicalTroubleshootingSummary,
+} from "@/server/ai/ticket-summary";
+import { minimisePersonalInformation } from "@/server/ai/prepare-content";
+import {
   confirmAiTicketSchema,
   prepareAiTicketDraftSchema,
 } from "@/server/validators/ai-ticket";
@@ -55,26 +60,6 @@ function parseConfirm(input: unknown) {
     }
     throw error;
   }
-}
-
-function buildTroubleshootingSummary(
-  messages: Array<{ role: string; content: string; status: string }>,
-  knowledgeRefs: string[],
-) {
-  const lines: string[] = ["AI Assistant troubleshooting summary", ""];
-  const relevant = messages
-    .filter((message) => message.status === "COMPLETE")
-    .slice(-8);
-  for (const message of relevant) {
-    const label = message.role === "USER" ? "User" : "Assistant";
-    const clipped = message.content.replace(/\s+/g, " ").trim().slice(0, 400);
-    lines.push(`${label}: ${clipped}`);
-  }
-  if (knowledgeRefs.length) {
-    lines.push("", `Knowledge Base references: ${knowledgeRefs.join(", ")}`);
-  }
-  lines.push("", "Outcome: User requested further assistance via Helpdesk ticket.");
-  return lines.join("\n").slice(0, 6000);
 }
 
 async function suggestCategoryId(text: string) {
@@ -273,9 +258,10 @@ export async function prepareAiTicketDraft(actor: Actor, input: unknown) {
     .filter((message) => message.role === "USER")
     .map((message) => message.content);
   const combined = userTexts.join("\n");
-  const titleBase = (conversation.title !== "New conversation"
-    ? conversation.title
-    : userTexts[0] ?? "ICT support request"
+  const titleBase = minimisePersonalInformation(
+    conversation.title !== "New conversation"
+      ? conversation.title
+      : userTexts[0] ?? "ICT support request",
   )
     .replace(/\s+/g, " ")
     .trim()
@@ -288,16 +274,8 @@ export async function prepareAiTicketDraft(actor: Actor, input: unknown) {
   }
 
   const suggestedPriority = await resolvePriority("MEDIUM", "MEDIUM");
-  const summary = buildTroubleshootingSummary(completeMessages, knowledgeRefs);
-  const description = [
-    "Problem reported via AI IT Assistant.",
-    "",
-    summary,
-    "",
-    "Please investigate and advise.",
-  ]
-    .join("\n")
-    .slice(0, 8000);
+  const summary = buildTechnicalTroubleshootingSummary(completeMessages, knowledgeRefs);
+  const description = buildSanitisedTicketDescription(summary);
 
   const draftPayload: DraftPayload = {
     title,
